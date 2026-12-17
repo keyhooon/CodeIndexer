@@ -23,7 +23,12 @@ internal static class SqliteSchema
             model TEXT NOT NULL,
             vector_count INTEGER NOT NULL,
             dimensions INTEGER NOT NULL,
-            stored_at TEXT NOT NULL
+            stored_at TEXT NOT NULL,
+            repository_name TEXT NOT NULL DEFAULT '',
+            repository_location TEXT NOT NULL DEFAULT '',
+            repository_provider TEXT NOT NULL DEFAULT '',
+            repository_revision TEXT,
+            created_at TEXT NOT NULL DEFAULT ''
         );
 
         CREATE TABLE IF NOT EXISTS vectors (

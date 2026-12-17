@@ -10,4 +10,7 @@
     <Nullable>enable</Nullable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\CodeIndexer.Domain\CodeIndexer.Domain.csproj" />
+  </ItemGroup>
 </Project>

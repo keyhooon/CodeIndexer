@@ -4,6 +4,7 @@
 
 using System.Globalization;
 using System.Runtime.InteropServices;
+using CodeIndexer.Domain;
 using CodeVectorize.Domain;
 using CodeVectorize.Persistence.Abstractions;
 using Microsoft.Data.Sqlite;
@@ -79,9 +80,20 @@ public sealed class SqliteVectorStore : IVectorStore
 
         string model;
         DateTimeOffset storedAt;
+        string repositoryName;
+        string repositoryLocation;
+        string repositoryProvider;
+        string? repositoryRevision;
+        DateTimeOffset createdAt;
         await using (var headerCommand = connection.CreateCommand())
         {
-            headerCommand.CommandText = "SELECT model, stored_at FROM vector_sets WHERE index_id = @id";
+            headerCommand.CommandText =
+                """
+                SELECT model, stored_at, repository_name, repository_location, repository_provider,
+                       repository_revision, created_at
+                FROM vector_sets
+                WHERE index_id = @id
+                """;
             headerCommand.Parameters.AddWithValue("@id", indexId);
 
             await using var reader = await headerCommand.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -90,6 +102,12 @@ public sealed class SqliteVectorStore : IVectorStore
 
             model = reader.GetString(0);
             storedAt = ParseTimestamp(reader.GetString(1));
+            repositoryName = reader.GetString(2);
+            repositoryLocation = reader.GetString(3);
+            repositoryProvider = reader.GetString(4);
+            repositoryRevision = reader.IsDBNull(5) ? null : reader.GetString(5);
+            var createdAtText = reader.GetString(6);
+            createdAt = string.IsNullOrWhiteSpace(createdAtText) ? storedAt : ParseTimestamp(createdAtText);
         }
 
         var vectors = new List<CodeVector>();
@@ -116,7 +134,12 @@ public sealed class SqliteVectorStore : IVectorStore
             }
         }
 
-        return new StoredVectorSet(indexId, new VectorizeResult(model, vectors), storedAt);
+        var result = new VectorizeResult(
+            new RepositoryDescriptor(repositoryName, repositoryLocation, repositoryProvider, repositoryRevision),
+            model,
+            vectors,
+            createdAt);
+        return new StoredVectorSet(indexId, result, storedAt);
     }
 
     /// <inheritdoc />
@@ -183,6 +206,7 @@ public sealed class SqliteVectorStore : IVectorStore
             await using var command = connection.CreateCommand();
             command.CommandText = SqliteSchema.CreateSchema;
             await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            await EnsureMetadataColumnsAsync(connection, cancellationToken).ConfigureAwait(false);
 
             _initialized = true;
             _logger.LogInformation("SQLite vector store initialized at {DataSource}", _connectionString);
@@ -229,6 +253,42 @@ public sealed class SqliteVectorStore : IVectorStore
         dataSource is ":memory:" ||
         dataSource.StartsWith("file:", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Adds metadata columns to databases created by an earlier version of the store. SQLite has no
+    /// <c>ADD COLUMN IF NOT EXISTS</c>, so the existing column names are inspected first.
+    /// </summary>
+    private static async Task EnsureMetadataColumnsAsync(SqliteConnection connection,
+        CancellationToken cancellationToken)
+    {
+        var existingColumns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using (var infoCommand = connection.CreateCommand())
+        {
+            infoCommand.CommandText = "PRAGMA table_info(vector_sets);";
+            await using var reader = await infoCommand.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                existingColumns.Add(reader.GetString(1));
+        }
+
+        var requiredColumns = new (string Name, string Definition)[]
+        {
+            ("repository_name", "TEXT NOT NULL DEFAULT ''"),
+            ("repository_location", "TEXT NOT NULL DEFAULT ''"),
+            ("repository_provider", "TEXT NOT NULL DEFAULT ''"),
+            ("repository_revision", "TEXT"),
+            ("created_at", "TEXT NOT NULL DEFAULT ''")
+        };
+
+        foreach (var (name, definition) in requiredColumns)
+        {
+            if (existingColumns.Contains(name))
+                continue;
+
+            await using var alterCommand = connection.CreateCommand();
+            alterCommand.CommandText = $"ALTER TABLE vector_sets ADD COLUMN {name} {definition};";
+            await alterCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     private static async Task DeleteSetRowsAsync(SqliteConnection connection, SqliteTransaction transaction,
         string indexId, CancellationToken cancellationToken)
     {
@@ -253,14 +313,23 @@ public sealed class SqliteVectorStore : IVectorStore
         command.Transaction = transaction;
         command.CommandText =
             """
-            INSERT INTO vector_sets (index_id, model, vector_count, dimensions, stored_at)
-            VALUES (@index_id, @model, @vector_count, @dimensions, @stored_at)
+            INSERT INTO vector_sets (
+                index_id, model, vector_count, dimensions, stored_at,
+                repository_name, repository_location, repository_provider, repository_revision, created_at)
+            VALUES (
+                @index_id, @model, @vector_count, @dimensions, @stored_at,
+                @repository_name, @repository_location, @repository_provider, @repository_revision, @created_at)
             """;
         command.Parameters.AddWithValue("@index_id", indexId);
         command.Parameters.AddWithValue("@model", result.Model);
         command.Parameters.AddWithValue("@vector_count", result.Vectors.Count);
         command.Parameters.AddWithValue("@dimensions", result.Dimensions);
         command.Parameters.AddWithValue("@stored_at", FormatTimestamp(storedAt));
+        command.Parameters.AddWithValue("@repository_name", result.Repository.Name);
+        command.Parameters.AddWithValue("@repository_location", result.Repository.Location);
+        command.Parameters.AddWithValue("@repository_provider", result.Repository.Provider);
+        command.Parameters.AddWithValue("@repository_revision", (object?)result.Repository.Revision ?? DBNull.Value);
+        command.Parameters.AddWithValue("@created_at", FormatTimestamp(result.CreatedAtUtc));
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }

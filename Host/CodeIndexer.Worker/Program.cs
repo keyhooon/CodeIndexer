@@ -18,6 +18,7 @@ using CodeRepository.Persistence.Abstractions;
 using CodeRepository.Persistence.Sqlite;
 using CodeVectorize.Abstractions;
 using CodeVectorize.Persistence.Abstractions;
+using CodeVectorize.Persistence.Qdrant;
 using CodeVectorize.Persistence.Sqlite;
 using CodeVectorize.Semantic;
 
@@ -127,10 +128,13 @@ if (vectorStoreOptions.Enabled)
         case VectorStoreProviders.Sqlite:
             builder.Services.AddSqliteVectorStore();
             break;
+        case VectorStoreProviders.Qdrant:
+            builder.Services.AddQdrantVectorStore();
+            break;
         default:
             throw new InvalidOperationException(
                 $"Unsupported vector store provider '{vectorStoreOptions.Provider}'. Supported values: " +
-                $"'{VectorStoreProviders.Sqlite}'.");
+                $"'{VectorStoreProviders.Sqlite}' and '{VectorStoreProviders.Qdrant}'.");
     }
 }
 

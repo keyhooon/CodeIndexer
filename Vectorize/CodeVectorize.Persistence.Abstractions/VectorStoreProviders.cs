@@ -10,4 +10,7 @@ public static class VectorStoreProviders
 {
     /// <summary>SQLite database file holding vector sets.</summary>
     public const string Sqlite = "sqlite";
+
+    /// <summary>Qdrant service holding vector collections and their payload metadata.</summary>
+    public const string Qdrant = "qdrant";
 }

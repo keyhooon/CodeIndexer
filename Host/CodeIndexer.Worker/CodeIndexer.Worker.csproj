@@ -28,6 +28,7 @@
     <ProjectReference Include="..\..\Repository\CodeRepository.Persistence.Sqlite\CodeRepository.Persistence.Sqlite.csproj" />
     <ProjectReference Include="..\..\Vectorize\CodeVectorize.Abstractions\CodeVectorize.Abstractions.csproj" />
     <ProjectReference Include="..\..\Vectorize\CodeVectorize.Persistence.Abstractions\CodeVectorize.Persistence.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Vectorize\CodeVectorize.Persistence.Qdrant\CodeVectorize.Persistence.Qdrant.csproj" />
     <ProjectReference Include="..\..\Vectorize\CodeVectorize.Persistence.Sqlite\CodeVectorize.Persistence.Sqlite.csproj" />
     <ProjectReference Include="..\..\Vectorize\CodeVectorize.Semantic\CodeVectorize.Semantic.csproj" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.0" />

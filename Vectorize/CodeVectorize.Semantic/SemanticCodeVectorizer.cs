@@ -41,7 +41,7 @@ public sealed class SemanticCodeVectorizer(
         {
             // An index without vectorizable entities is a valid outcome, not an error.
             logger.LogInformation("No entities to vectorize");
-            return new VectorizeResult(settings.Model, []);
+            return new VectorizeResult(index.Repository, settings.Model, [], index.CreatedAtUtc);
         }
 
         var batchSize = Math.Max(1, settings.BatchSize);
@@ -69,7 +69,7 @@ public sealed class SemanticCodeVectorizer(
 
         logger.LogInformation("Generated {VectorCount} vectors with {Dimensions} dimensions", vectors.Count,
             vectors.Count == 0 ? 0 : vectors[0].Dimensions);
-        return new VectorizeResult(settings.Model, vectors);
+        return new VectorizeResult(index.Repository, settings.Model, vectors, index.CreatedAtUtc);
     }
 
     private static string BuildDocument(CodeEntity entity, CodeVectorizeOptions settings)
