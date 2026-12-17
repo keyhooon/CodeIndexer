@@ -1,0 +1,16 @@
+<!--
+  Graph module persistence contract.
+  Defines how a host stores and reloads projected graphs, without prescribing a database engine and without
+  writing into the databases that belong to the core, repository or vector modules.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CodeGraph.Domain\CodeGraph.Domain.csproj" />
+  </ItemGroup>
+</Project>

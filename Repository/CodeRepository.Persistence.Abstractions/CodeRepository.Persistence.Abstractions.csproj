@@ -1,0 +1,16 @@
+<!--
+  Repository module persistence contract.
+  Defines how a host stores and reloads repository snapshots, without prescribing a database engine and
+  without touching the stores that belong to the core, graph or vector modules.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CodeRepository.Domain\CodeRepository.Domain.csproj" />
+  </ItemGroup>
+</Project>

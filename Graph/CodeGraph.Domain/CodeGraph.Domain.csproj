@@ -1,0 +1,16 @@
+<!--
+  Graph module domain.
+  Owns the graph model that a code index is projected into. It depends on the central code domain only,
+  so the graph module and the core can evolve independently.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\CodeIndexer.Domain\CodeIndexer.Domain.csproj" />
+  </ItemGroup>
+</Project>

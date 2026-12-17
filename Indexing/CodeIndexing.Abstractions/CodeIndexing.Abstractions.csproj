@@ -1,0 +1,17 @@
+<!--
+  Indexing module contract.
+  Defines the entry point consumer projects call to obtain a CodeIndex for a repository location,
+  independently of the analyzer and repository provider used underneath.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\CodeIndexer.Domain\CodeIndexer.Domain.csproj" />
+    <ProjectReference Include="..\..\Repository\CodeRepository.Abstractions\CodeRepository.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,40 @@
+<!--
+  Background worker host.
+  Composes the repository, indexing, graph and vector modules, then runs one indexing pass and shuts down.
+  Each module's store is optional and configured through its own section, so every module writes to its own
+  database. All collaborators are resolved through dependency injection.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\CodeIndexer.Persistence.Abstractions\CodeIndexer.Persistence.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Core\CodeIndexer.Persistence.Mongo\CodeIndexer.Persistence.Mongo.csproj" />
+    <ProjectReference Include="..\..\Core\CodeIndexer.Persistence.Sqlite\CodeIndexer.Persistence.Sqlite.csproj" />
+    <ProjectReference Include="..\..\Graph\CodeGraph.Domain\CodeGraph.Domain.csproj" />
+    <ProjectReference Include="..\..\Graph\CodeGraph.Persistence.Abstractions\CodeGraph.Persistence.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Graph\CodeGraph.Persistence.Neo4j\CodeGraph.Persistence.Neo4j.csproj" />
+    <ProjectReference Include="..\..\Graph\CodeGraph.Persistence.Sqlite\CodeGraph.Persistence.Sqlite.csproj" />
+    <ProjectReference Include="..\..\Indexing\CodeIndexing.Abstractions\CodeIndexing.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Indexing\CodeIndexing.Roslyn\CodeIndexing.Roslyn.csproj" />
+    <ProjectReference Include="..\..\Repository\CodeRepository.Abstractions\CodeRepository.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Repository\CodeRepository.FileSystem\CodeRepository.FileSystem.csproj" />
+    <ProjectReference Include="..\..\Repository\CodeRepository.Git\CodeRepository.Git.csproj" />
+    <ProjectReference Include="..\..\Repository\CodeRepository.Persistence.Abstractions\CodeRepository.Persistence.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Repository\CodeRepository.Persistence.Sqlite\CodeRepository.Persistence.Sqlite.csproj" />
+    <ProjectReference Include="..\..\Vectorize\CodeVectorize.Abstractions\CodeVectorize.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Vectorize\CodeVectorize.Persistence.Abstractions\CodeVectorize.Persistence.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Vectorize\CodeVectorize.Persistence.Sqlite\CodeVectorize.Persistence.Sqlite.csproj" />
+    <ProjectReference Include="..\..\Vectorize\CodeVectorize.Semantic\CodeVectorize.Semantic.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="appsettings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+</Project>

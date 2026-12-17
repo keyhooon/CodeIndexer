@@ -1,0 +1,13 @@
+# CodeVectorize.Domain
+
+Domain of the vectorization module. It owns the models the module produces and has no dependencies, so the core domain never mentions vectors.
+
+## Responsibility
+
+- `CodeVector` is one embedding of one code entity: entity identity, display name, file path, values and the model that produced them.
+- `VectorizeResult` is the aggregate of one run: the model identifier and the vectors in selection order.
+
+## Notes
+
+- The module depends on the core domain when it reads entities to vectorize, but nothing in the core domain references this project.
+- Persistence of vectors lives in the vectorization module's own store, never in the core database.

@@ -1,0 +1,17 @@
+<!--
+  Repository module access contract.
+  Defines how a host opens a repository location, lists its files and reads their content,
+  without knowing whether the bytes come from the file system, git or another provider.
+  The only dependency is the repository module's own domain, so the module never reaches into the core.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CodeRepository.Domain\CodeRepository.Domain.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,16 @@
+<!--
+  Core module persistence contract.
+  Defines how a host stores and reloads code indexes, without prescribing a database engine and without
+  knowing about graphs, vectors or repository snapshots, which have their own modules.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CodeIndexer.Domain\CodeIndexer.Domain.csproj" />
+  </ItemGroup>
+</Project>

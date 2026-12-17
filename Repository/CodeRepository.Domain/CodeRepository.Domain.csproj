@@ -1,0 +1,13 @@
+<!--
+  Repository domain layer.
+  Holds the domain models that describe a repository independently of how it is read: identity, revision,
+  file entries and the snapshot that providers produce. It has no dependencies.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>

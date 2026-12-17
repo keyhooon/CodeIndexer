@@ -1,0 +1,13 @@
+<!--
+  Vectorization module domain.
+  Owns the vector models produced by the vectorization module: one embedding per code entity and the aggregate
+  result of a run. The core domain knows nothing about vectors; this module depends on it, never the reverse.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>

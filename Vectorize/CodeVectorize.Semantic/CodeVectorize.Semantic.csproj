@@ -1,0 +1,24 @@
+<!--
+  Semantic vectorization implementation.
+  Embeds the selected code entities with a Semantic Kernel text embedding service.
+  Only the abstractions package is referenced: the embedding interfaces are used as a contract, and
+  Microsoft.SemanticKernel.Core 1.16.0 carries a published advisory, so it stays out of the dependency graph.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- SKEXP0001: the embedding interfaces in Semantic Kernel 1.16.0 are marked experimental; they are used
+         as a provider contract only, so the warning is suppressed deliberately instead of marking the whole project. -->
+    <NoWarn>SKEXP0001</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CodeVectorize.Abstractions\CodeVectorize.Abstractions.csproj" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="9.0.0" />
+    <PackageReference Include="Microsoft.SemanticKernel.Abstractions" Version="1.16.0" />
+  </ItemGroup>
+</Project>

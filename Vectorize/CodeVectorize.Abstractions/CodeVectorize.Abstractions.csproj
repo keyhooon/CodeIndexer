@@ -1,0 +1,17 @@
+<!--
+  Vectorization module contract.
+  Defines how a vectorizer selects entities from a CodeIndex and which options drive batching and input
+  shaping, without depending on a specific embedding provider.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\CodeIndexer.Domain\CodeIndexer.Domain.csproj" />
+    <ProjectReference Include="..\CodeVectorize.Domain\CodeVectorize.Domain.csproj" />
+  </ItemGroup>
+</Project>
