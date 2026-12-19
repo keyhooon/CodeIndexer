@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CodeIndexing.Abstractions\CodeIndexing.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Graph\CodeGraph.Domain\CodeGraph.Domain.csproj" />
+    <ProjectReference Include="..\..\Core\CodeIndexer.Persistence.Abstractions\CodeIndexer.Persistence.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Vectorize\CodeVectorize.Abstractions\CodeVectorize.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Vectorize\CodeVectorize.Persistence.Abstractions\CodeVectorize.Persistence.Abstractions.csproj" />
+    <PackageReference Include="Microsoft.Agents.AI" Version="1.28.0" />
+    <PackageReference Include="OllamaSharp" Version="5.5.2" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.13" />
+  </ItemGroup>
+</Project>

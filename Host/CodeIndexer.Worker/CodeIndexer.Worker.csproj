@@ -10,6 +10,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <DefaultItemExcludes>$(DefaultItemExcludes);repositories/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Core\CodeIndexer.Persistence.Abstractions\CodeIndexer.Persistence.Abstractions.csproj" />
@@ -20,6 +21,7 @@
     <ProjectReference Include="..\..\Graph\CodeGraph.Persistence.Neo4j\CodeGraph.Persistence.Neo4j.csproj" />
     <ProjectReference Include="..\..\Graph\CodeGraph.Persistence.Sqlite\CodeGraph.Persistence.Sqlite.csproj" />
     <ProjectReference Include="..\..\Indexing\CodeIndexing.Abstractions\CodeIndexing.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Indexing\CodeIndexing.Agent\CodeIndexing.Agent.csproj" />
     <ProjectReference Include="..\..\Indexing\CodeIndexing.Roslyn\CodeIndexing.Roslyn.csproj" />
     <ProjectReference Include="..\..\Repository\CodeRepository.Abstractions\CodeRepository.Abstractions.csproj" />
     <ProjectReference Include="..\..\Repository\CodeRepository.FileSystem\CodeRepository.FileSystem.csproj" />
@@ -37,5 +39,6 @@
     <None Update="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Update="appsettings.Local.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
   </ItemGroup>
 </Project>

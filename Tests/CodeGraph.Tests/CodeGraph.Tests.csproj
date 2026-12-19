@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Indexing\CodeIndexing.Roslyn\CodeIndexing.Roslyn.csproj" />
+    <ProjectReference Include="..\..\Repository\CodeRepository.FileSystem\CodeRepository.FileSystem.csproj" />
+    <ProjectReference Include="..\..\Repository\CodeRepository.Git\CodeRepository.Git.csproj" />
+    <ProjectReference Include="..\..\Core\CodeIndexer.Persistence.Sqlite\CodeIndexer.Persistence.Sqlite.csproj" />
+    <ProjectReference Include="..\..\Graph\CodeGraph.Domain\CodeGraph.Domain.csproj" />
+    <ProjectReference Include="..\..\Graph\CodeGraph.Persistence.Sqlite\CodeGraph.Persistence.Sqlite.csproj" />
+    <ProjectReference Include="..\..\Graph\CodeGraph.Persistence.Neo4j\CodeGraph.Persistence.Neo4j.csproj" />
+    <ProjectReference Include="..\..\Host\CodeIndexer.Worker\CodeIndexer.Worker.csproj" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\CodeIndexing.Tests\Support\IndexingWorkspace.cs" Link="Support\IndexingWorkspace.cs" />
+  </ItemGroup>
+</Project>

@@ -11,6 +11,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\CodeIndexer.Domain\CodeIndexer.Domain.csproj" />
+    <ProjectReference Include="..\CodeIndexer.Syntax.Domain\CodeIndexer.Syntax.Domain.csproj" />
+    <ProjectReference Include="..\CodeIndexer.Semantic.Domain\CodeIndexer.Semantic.Domain.csproj" />
   </ItemGroup>
 </Project>

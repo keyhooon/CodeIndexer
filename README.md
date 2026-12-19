@@ -6,7 +6,7 @@
 
 **Core**
 
-- `CodeIndexer.Domain` is the central domain every module consumes: `CodeIndex`, `CodeFile`, `CodeEntity` (with its `Tag`), `CodeSpan`, `CodeRelationship`, `CodeDiagnostic`, `RepositoryDescriptor` and the classification enums. The class diagram lives in its [README](Core/CodeIndexer.Domain/README.md).
+- `CodeIndexer.Syntax.Domain` describes indexed code facts; its class diagram lives in its [README](Core/CodeIndexer.Syntax.Domain/README.md). `CodeIndexer.Semantic.Domain` separately describes inferred meanings and relationships, and both share `CodeIndexer.Domain.Abstractions`.
 - `CodeIndexer.Persistence.Abstractions` defines `ICodeIndexStore`, the stored shapes and `CodeIndexKeys`.
 - `CodeIndexer.Persistence.Mongo` is the core module's store: one MongoDB document per index, with each entity `Tag` stored as a nested BSON document so any data shape round-trips.
 - `CodeIndexer.Persistence.Sqlite` is an alternate core store that keeps entity tags as JSON text.
@@ -37,7 +37,9 @@
 - `CodeVectorize.Domain` owns `CodeVector` and `VectorizeResult`.
 - `CodeVectorize.Abstractions` defines `ICodeVectorizer`, `CodeVectorizeOptions` and the shared entity selection used by implementations.
 - `CodeVectorize.Semantic` implements vectorization with Semantic Kernel `ITextEmbeddingGenerationService`, embedding each selected entity from its kind, qualified name, file, modifiers, signature and line range.
-- `CodeVectorize.Persistence.Abstractions` and `CodeVectorize.Persistence.Sqlite` store vectors in the vectorization module's own database (`Persistence:Vectorize`).
+- `CodeVectorize.Persistence.Abstractions` defines the vector store contract (`Persistence:Vectorize`).
+- `CodeVectorize.Persistence.Sqlite` stores vector sets in a SQLite file.
+- `CodeVectorize.Persistence.Qdrant` stores vector sets as Qdrant points with payload metadata and versioned replacement.
 
 **Host**
 
@@ -47,7 +49,8 @@
 
 Each project documents its own responsibility, configuration and extension points:
 
-- [`CodeIndexer.Domain`](Core/CodeIndexer.Domain/README.md) - central domain model and class diagram.
+- [`CodeIndexer.Syntax.Domain`](Core/CodeIndexer.Syntax.Domain/README.md) - syntax domain model and class diagram.
+- [`CodeIndexer.Semantic.Domain`](Core/CodeIndexer.Semantic.Domain/README.md) - inferred semantic concepts and relationships.
 - [`CodeIndexer.Persistence.Abstractions`](Core/CodeIndexer.Persistence.Abstractions/README.md) - core persistence contract.
 - [`CodeIndexer.Persistence.Mongo`](Core/CodeIndexer.Persistence.Mongo/README.md) - MongoDB core store.
 - [`CodeIndexer.Persistence.Sqlite`](Core/CodeIndexer.Persistence.Sqlite/README.md) - alternate SQLite core store.
@@ -69,6 +72,7 @@ Each project documents its own responsibility, configuration and extension point
 - [`CodeVectorize.Semantic`](Vectorize/CodeVectorize.Semantic/README.md) - Semantic Kernel implementation.
 - [`CodeVectorize.Persistence.Abstractions`](Vectorize/CodeVectorize.Persistence.Abstractions/README.md) - vector persistence contract.
 - [`CodeVectorize.Persistence.Sqlite`](Vectorize/CodeVectorize.Persistence.Sqlite/README.md) - vector SQLite store.
+- [`CodeVectorize.Persistence.Qdrant`](Vectorize/CodeVectorize.Persistence.Qdrant/README.md) - Qdrant vector store.
 - [`CodeIndexer.Worker`](Host/CodeIndexer.Worker/README.md) - background worker host.
 
 Register the pieces a host needs:
@@ -97,6 +101,7 @@ services.AddMongoCodeIndexStore();    // optional: core module database
 services.AddSqliteRepositoryStore();  // optional: repository module database
 services.AddSqliteGraphStore();       // optional: graph module database
 services.AddSqliteVectorStore();      // optional: vector module database
+services.AddQdrantVectorStore();      // optional: Qdrant vector database
 
 var index = await indexer.IndexAsync(new RepositoryLocation("/path/to/repo"), cancellationToken);
 var graph = CodeGraphProjector.ToGraph(index);
@@ -110,7 +115,7 @@ await provider.GetRequiredService<IVectorStore>().SaveVectorsAsync(indexId, vect
 
 Choose `Repository:Provider` between `filesystem` and `git`. When `CodeVectorize:Enabled` is `true`, the worker resolves `ICodeVectorizer`, so the host must register an `ITextEmbeddingGenerationService` (for example from a Semantic Kernel connector) before calling `AddSemanticCodeVectorizer()`.
 
-Each module has its own persistence section: `Persistence:CodeIndex` (MongoDB by default), `Persistence:Repository`, `Persistence:Graph` and `Persistence:Vectorize` (SQLite). A store is registered and resolved only when its own section sets `Enabled` to `true`, so a run that only needs in-memory results never creates a database file or opens a connection.
+Each module has its own persistence section: `Persistence:CodeIndex` (MongoDB by default), `Persistence:Repository`, `Persistence:Graph` and `Persistence:Vectorize` (SQLite or Qdrant). A store is registered and resolved only when its own section sets `Enabled` to `true`, so a run that only needs in-memory results never creates a database file or opens a connection.
 
 ## Worker
 

@@ -1,6 +1,6 @@
-# CodeIndexer.Domain
+# CodeIndexer.Syntax.Domain
 
-Central domain of the core module. It is the model every module consumes and it depends on nothing itself, so it can be shared without pulling in git, Roslyn, Semantic Kernel, a graph store or an embedding provider. It deliberately mentions neither graphs nor vectors: those are separate modules with their own domains.
+The syntax index domain depends only on `CodeIndexer.Domain.Abstractions`, without pulling in git, Roslyn, Semantic Kernel, a graph store or an embedding provider. Its existing types retain the `CodeIndexer.Domain` namespace for source compatibility. Graphs and vectors have separate domains.
 
 ## Class diagram
 
@@ -140,7 +140,7 @@ The project answers one question: what is extracted from a repository and handed
 
 ## Design rules
 
-- Keep this project dependency free; every module references it, and it must never reference a module back.
+- Keep dependencies limited to the shared domain abstractions; it must never reference a consuming module.
 - Never add graph, vector or storage types here. Graph models live in `CodeGraph.Domain`, vectors in `CodeVectorize.Domain`, and storage in the persistence projects of each module.
 - Extend the enums instead of overloading existing values with unrelated meanings.
 - Prefer adding a domain type over leaking provider specific types such as Roslyn syntax nodes, git objects or embedding vectors.

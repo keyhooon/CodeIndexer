@@ -4,6 +4,8 @@
 ## Get latest from https://github.com/github/gitignore/blob/master/VisualStudio.gitignore
 
 # User-specific files
+Host/CodeIndexer.Worker/appsettings.Local.json
+Host/CodeIndexer.Worker/repositories/
 *.rsuser
 *.suo
 *.user

@@ -152,7 +152,7 @@ public sealed class Neo4jGraphStore : IGraphStore, IAsyncDisposable
                     record.Get<string>("kind"),
                     record.Get<string>("label"),
                     record.Get<string?>("filePath"),
-                    record.Get<int?>("line")))
+                    record.Get<int?>("line"), record.Get<string?>("domain"), record.Get<string?>("metadataJson")))
                 .ToArray();
 
             var edgeCursor = await transaction.RunAsync(ReadEdgesCypher, new { graphId }).ConfigureAwait(false);
@@ -163,7 +163,7 @@ public sealed class Neo4jGraphStore : IGraphStore, IAsyncDisposable
                     record.Get<string?>("targetId"),
                     record.Get<string>("targetName"),
                     record.Get<string>("kind"),
-                    record.Get<bool>("isResolved")))
+                    record.Get<bool>("isResolved"), record.Get<string?>("domain"), record.Get<string?>("metadataJson")))
                 .ToArray();
 
             var repository = new RepositoryDescriptor(
@@ -262,6 +262,8 @@ public sealed class Neo4jGraphStore : IGraphStore, IAsyncDisposable
                     ["label"] = item.Node.Label,
                     ["filePath"] = item.Node.FilePath is null ? null! : item.Node.FilePath,
                     ["line"] = item.Node.Line is int line ? line : null!,
+                    ["domain"] = item.Node.Domain!,
+                    ["metadataJson"] = item.Node.MetadataJson!,
                     ["ordinal"] = item.Ordinal
                 })
                 .ToList();
@@ -271,7 +273,7 @@ public sealed class Neo4jGraphStore : IGraphStore, IAsyncDisposable
                 : $"{EntityLabel}:{group.Key}";
             var cypher =
                 $"UNWIND $nodes AS node CREATE (n:{labels} {{graphId: $graphId, entityId: node.entityId, " +
-                "kind: node.kind, label: node.label, filePath: node.filePath, line: node.line, ordinal: node.ordinal})";
+                "kind: node.kind, label: node.label, filePath: node.filePath, line: node.line, domain: node.domain, metadataJson: node.metadataJson, ordinal: node.ordinal})";
 
             await transaction.RunAsync(cypher, new Dictionary<string, object>
             {
@@ -324,6 +326,8 @@ public sealed class Neo4jGraphStore : IGraphStore, IAsyncDisposable
                     ["targetId"] = item.Edge.TargetId!,
                     ["targetName"] = item.Edge.TargetName,
                     ["kind"] = item.Edge.Kind,
+                    ["domain"] = item.Edge.Domain!,
+                    ["metadataJson"] = item.Edge.MetadataJson!,
                     ["ordinal"] = item.Ordinal
                 })
                 .ToList();
@@ -332,7 +336,7 @@ public sealed class Neo4jGraphStore : IGraphStore, IAsyncDisposable
                 $"UNWIND $edges AS edge MATCH (s:{EntityLabel} {{graphId: $graphId, entityId: edge.sourceId}}) " +
                 $"MATCH (t:{EntityLabel} {{graphId: $graphId, entityId: edge.targetId}}) " +
                 $"CREATE (s)-[r:{group.Key} {{graphId: $graphId, targetName: edge.targetName, kind: edge.kind, " +
-                "isResolved: true, ordinal: edge.ordinal}]->(t)";
+                "isResolved: true, domain: edge.domain, metadataJson: edge.metadataJson, ordinal: edge.ordinal}]->(t)";
 
             await transaction.RunAsync(cypher, new Dictionary<string, object>
             {
@@ -350,6 +354,8 @@ public sealed class Neo4jGraphStore : IGraphStore, IAsyncDisposable
                     ["sourceId"] = item.Edge.SourceId,
                     ["targetName"] = item.Edge.TargetName,
                     ["kind"] = item.Edge.Kind,
+                    ["domain"] = item.Edge.Domain!,
+                    ["metadataJson"] = item.Edge.MetadataJson!,
                     ["ordinal"] = item.Ordinal
                 })
                 .ToList();
@@ -358,7 +364,7 @@ public sealed class Neo4jGraphStore : IGraphStore, IAsyncDisposable
                 $"UNWIND $edges AS edge MATCH (s:{EntityLabel} {{graphId: $graphId, entityId: edge.sourceId}}) " +
                 $"MATCH (t:{UnresolvedTargetLabel} {{graphId: $graphId, name: edge.targetName}}) " +
                 $"CREATE (s)-[r:{group.Key} {{graphId: $graphId, targetName: edge.targetName, kind: edge.kind, " +
-                "isResolved: false, ordinal: edge.ordinal}]->(t)";
+                "isResolved: false, domain: edge.domain, metadataJson: edge.metadataJson, ordinal: edge.ordinal}]->(t)";
 
             await transaction.RunAsync(cypher, new Dictionary<string, object>
             {
@@ -438,7 +444,8 @@ public sealed class Neo4jGraphStore : IGraphStore, IAsyncDisposable
     private const string ReadNodesCypher =
         """
         MATCH (n:CodeEntity {graphId: $graphId})
-        RETURN n.entityId AS id, n.kind AS kind, n.label AS label, n.filePath AS filePath, n.line AS line
+        RETURN n.entityId AS id, n.kind AS kind, n.label AS label, n.filePath AS filePath, n.line AS line,
+               n.domain AS domain, n.metadataJson AS metadataJson
         ORDER BY n.ordinal
         """;
 
@@ -449,7 +456,7 @@ public sealed class Neo4jGraphStore : IGraphStore, IAsyncDisposable
                CASE WHEN t:UnresolvedTarget THEN null ELSE t.entityId END AS targetId,
                r.targetName AS targetName,
                r.kind AS kind,
-               r.isResolved AS isResolved
+               r.isResolved AS isResolved, r.domain AS domain, r.metadataJson AS metadataJson
         ORDER BY r.ordinal
         """;
 

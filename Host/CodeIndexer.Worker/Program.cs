@@ -11,6 +11,8 @@ using CodeIndexer.Persistence.Mongo;
 using CodeIndexer.Persistence.Sqlite;
 using CodeIndexer.Worker;
 using CodeIndexing.Roslyn;
+using CodeIndexing.Abstractions;
+using CodeIndexing.Agent;
 using CodeRepository.Abstractions;
 using CodeRepository.FileSystem;
 using CodeRepository.Git;
@@ -21,12 +23,18 @@ using CodeVectorize.Persistence.Abstractions;
 using CodeVectorize.Persistence.Qdrant;
 using CodeVectorize.Persistence.Sqlite;
 using CodeVectorize.Semantic;
+using Microsoft.Extensions.AI;
+using OllamaSharp;
 
 var builder = Host.CreateApplicationBuilder(args);
+builder.Configuration.AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.Local.json"), optional: true, reloadOnChange: true)
+    .AddEnvironmentVariables()
+    .AddCommandLine(args);
 
 // Options are bound once so both the container and the selection logic below read the same values.
 builder.Services.Configure<RepositoryOptions>(builder.Configuration.GetSection(RepositoryOptions.SectionName));
 builder.Services.Configure<CodeVectorizeOptions>(builder.Configuration.GetSection(CodeVectorizeOptions.SectionName));
+builder.Services.Configure<SemanticAgentOptions>(builder.Configuration.GetSection(SemanticAgentOptions.SectionName));
 builder.Services.Configure<CodeIndexStoreOptions>(
     builder.Configuration.GetSection(CodeIndexStoreOptions.SectionName));
 builder.Services.Configure<RepositoryStoreOptions>(
@@ -55,13 +63,26 @@ switch (repositoryOptions.Provider.ToLowerInvariant())
 
 builder.Services.AddRoslynCodeIndexing();
 
+var semanticAgentOptions = builder.Configuration.GetSection(SemanticAgentOptions.SectionName).Get<SemanticAgentOptions>()
+    ?? new SemanticAgentOptions();
+if (semanticAgentOptions.Enabled)
+{
+    builder.Services.AddSingleton<IChatClient>(_ => new OllamaApiClient(new Uri(semanticAgentOptions.Endpoint), semanticAgentOptions.Model));
+    builder.Services.AddSingleton<ISemanticContextSearch, StoredSemanticContextSearch>();
+    builder.Services.AddSingleton<ISemanticCodeIndexer, AgentSemanticCodeIndexer>();
+}
+
 var vectorizeOptions = builder.Configuration.GetSection(CodeVectorizeOptions.SectionName).Get<CodeVectorizeOptions>()
     ?? new CodeVectorizeOptions();
 
 // Vectorization stays out of the container unless it is enabled, because the Semantic vectorizer requires
 // an embedding service that only a configured host can supply.
 if (vectorizeOptions.Enabled)
-    builder.Services.AddSemanticCodeVectorizer();
+{
+    builder.Services.AddSingleton(new HttpClient { Timeout = TimeSpan.FromMinutes(5) });
+    builder.Services.AddSingleton<ISemanticVectorizer, OllamaSemanticVectorizer>();
+    builder.Services.AddSingleton<SemanticGraphSearch>();
+}
 
 // Each module owns its store and its own database. A store stays out of the container unless its own section
 // enables it, so a run that only needs in-memory results never creates a database file or opens a connection.
@@ -73,9 +94,11 @@ if (codeIndexStoreOptions.Enabled)
     {
         case CodeIndexStoreProviders.Mongo:
             builder.Services.AddMongoCodeIndexStore();
+            builder.Services.AddMongoSemanticIndexStore();
             break;
         case CodeIndexStoreProviders.Sqlite:
             builder.Services.AddSqliteCodeIndexStore();
+            builder.Services.AddSqliteSemanticIndexStore();
             break;
         default:
             throw new InvalidOperationException(

@@ -1,4 +1,4 @@
-// Domain model identifying the repository a code index was produced from.
+// Shared domain model identifying the repository an index was produced from.
 
 namespace CodeIndexer.Domain;
 

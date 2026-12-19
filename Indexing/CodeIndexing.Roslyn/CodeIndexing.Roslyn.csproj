@@ -13,7 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\CodeAnalysis\CodeAnalysis.csproj" />
     <ProjectReference Include="..\CodeIndexing.Abstractions\CodeIndexing.Abstractions.csproj" />
-    <ProjectReference Include="..\..\Core\CodeIndexer.Domain\CodeIndexer.Domain.csproj" />
+    <ProjectReference Include="..\..\Core\CodeIndexer.Syntax.Domain\CodeIndexer.Syntax.Domain.csproj" />
     <ProjectReference Include="..\..\Repository\CodeRepository.Domain\CodeRepository.Domain.csproj" />
     <ProjectReference Include="..\..\Repository\CodeRepository.Abstractions\CodeRepository.Abstractions.csproj" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="9.0.0" />

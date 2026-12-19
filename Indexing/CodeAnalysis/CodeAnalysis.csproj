@@ -11,7 +11,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\Core\CodeIndexer.Domain\CodeIndexer.Domain.csproj" />
+    <ProjectReference Include="..\..\Core\CodeIndexer.Syntax.Domain\CodeIndexer.Syntax.Domain.csproj" />
     <ProjectReference Include="..\..\Repository\CodeRepository.Domain\CodeRepository.Domain.csproj" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0" />
   </ItemGroup>

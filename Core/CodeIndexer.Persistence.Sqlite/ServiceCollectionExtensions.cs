@@ -1,6 +1,8 @@
 // Dependency injection entry point for the SQLite code index store.
 
 using CodeIndexer.Persistence.Abstractions;
+using CodeIndexer.Domain;
+using CodeIndexer.Semantic.Domain;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CodeIndexer.Persistence.Sqlite;
@@ -21,6 +23,18 @@ public static class ServiceCollectionExtensions
 
         // The store keeps its schema flag and connection factory, so one instance serves the whole process.
         services.AddSingleton<ICodeIndexStore, SqliteCodeIndexStore>();
+        services.AddSingleton<IIndexStore<CodeIndex, StoredCodeIndex, StoredCodeIndexSummary>>(
+            provider => provider.GetRequiredService<ICodeIndexStore>());
+        return services;
+    }
+
+    /// <summary>Registers the SQLite semantic index store.</summary>
+    public static IServiceCollection AddSqliteSemanticIndexStore(this IServiceCollection services)
+    {
+        services.AddOptions<CodeIndexStoreOptions>();
+        services.AddSingleton<ISemanticIndexStore, SqliteSemanticIndexStore>();
+        services.AddSingleton<IIndexStore<SemanticIndex, StoredSemanticIndex, StoredSemanticIndexSummary>>(
+            provider => provider.GetRequiredService<ISemanticIndexStore>());
         return services;
     }
 }

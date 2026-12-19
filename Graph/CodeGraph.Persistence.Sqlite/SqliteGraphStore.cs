@@ -63,6 +63,7 @@ public sealed class SqliteGraphStore : IGraphStore
             cancellationToken).ConfigureAwait(false);
         await InsertNodesAsync(connection, transaction, graphId, graph, cancellationToken).ConfigureAwait(false);
         await InsertEdgesAsync(connection, transaction, graphId, graph, cancellationToken).ConfigureAwait(false);
+        await InsertMetadataAsync(connection, transaction, graphId, graph, cancellationToken).ConfigureAwait(false);
 
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
 
@@ -108,10 +109,11 @@ public sealed class SqliteGraphStore : IGraphStore
         {
             nodesCommand.CommandText =
                 """
-                SELECT node_id, kind, label, file_path, line
-                FROM graph_nodes
-                WHERE graph_id = @id
-                ORDER BY ordinal
+                SELECT n.node_id, n.kind, n.label, n.file_path, n.line, m.domain, m.metadata_json
+                FROM graph_nodes n LEFT JOIN graph_item_metadata m
+                    ON m.graph_id = n.graph_id AND m.item_type = 'node' AND m.ordinal = n.ordinal
+                WHERE n.graph_id = @id
+                ORDER BY n.ordinal
                 """;
             nodesCommand.Parameters.AddWithValue("@id", graphId);
 
@@ -119,7 +121,8 @@ public sealed class SqliteGraphStore : IGraphStore
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
                 nodes.Add(new CodeGraphNode(reader.GetString(0), reader.GetString(1), reader.GetString(2),
-                    ReadNullableString(reader, 3), reader.IsDBNull(4) ? null : reader.GetInt32(4)));
+                    ReadNullableString(reader, 3), reader.IsDBNull(4) ? null : reader.GetInt32(4),
+                    ReadNullableString(reader, 5), ReadNullableString(reader, 6)));
             }
         }
 
@@ -128,10 +131,11 @@ public sealed class SqliteGraphStore : IGraphStore
         {
             edgesCommand.CommandText =
                 """
-                SELECT source_id, target_id, target_name, kind, is_resolved
-                FROM graph_edges
-                WHERE graph_id = @id
-                ORDER BY ordinal
+                SELECT e.source_id, e.target_id, e.target_name, e.kind, e.is_resolved, m.domain, m.metadata_json
+                FROM graph_edges e LEFT JOIN graph_item_metadata m
+                    ON m.graph_id = e.graph_id AND m.item_type = 'edge' AND m.ordinal = e.ordinal
+                WHERE e.graph_id = @id
+                ORDER BY e.ordinal
                 """;
             edgesCommand.Parameters.AddWithValue("@id", graphId);
 
@@ -139,7 +143,7 @@ public sealed class SqliteGraphStore : IGraphStore
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
                 edges.Add(new CodeGraphEdge(reader.GetString(0), ReadNullableString(reader, 1), reader.GetString(2),
-                    reader.GetString(3), reader.GetInt32(4) != 0));
+                    reader.GetString(3), reader.GetInt32(4) != 0, ReadNullableString(reader, 5), ReadNullableString(reader, 6)));
             }
         }
 
@@ -267,6 +271,7 @@ public sealed class SqliteGraphStore : IGraphStore
             """
             DELETE FROM graph_edges WHERE graph_id = @id;
             DELETE FROM graph_nodes WHERE graph_id = @id;
+            DELETE FROM graph_item_metadata WHERE graph_id = @id;
             DELETE FROM graphs WHERE id = @id;
             """;
         command.Parameters.AddWithValue("@id", graphId);
@@ -361,6 +366,29 @@ public sealed class SqliteGraphStore : IGraphStore
             kindParameter.Value = edge.Kind;
             isResolvedParameter.Value = edge.IsResolved ? 1 : 0;
             ordinalParameter.Value = ordinal;
+            await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private static async Task InsertMetadataAsync(SqliteConnection connection, SqliteTransaction transaction,
+        string graphId, GraphModel graph, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "INSERT INTO graph_item_metadata (graph_id, item_type, ordinal, domain, metadata_json) VALUES (@graph, @type, @ordinal, @domain, @metadata)";
+        command.Parameters.AddWithValue("@graph", graphId);
+        var type = command.Parameters.Add("@type", SqliteType.Text);
+        var ordinal = command.Parameters.Add("@ordinal", SqliteType.Integer);
+        var domain = command.Parameters.Add("@domain", SqliteType.Text);
+        var metadata = command.Parameters.Add("@metadata", SqliteType.Text);
+        var items = graph.Nodes.Select((node, index) => (Type: "node", Index: index, node.Domain, node.MetadataJson))
+            .Concat(graph.Edges.Select((edge, index) => (Type: "edge", Index: index, edge.Domain, edge.MetadataJson)));
+        foreach (var item in items.Where(item => item.Domain is not null || item.MetadataJson is not null))
+        {
+            type.Value = item.Type;
+            ordinal.Value = item.Index;
+            domain.Value = ToDatabaseValue(item.Domain);
+            metadata.Value = ToDatabaseValue(item.MetadataJson);
             await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
     }

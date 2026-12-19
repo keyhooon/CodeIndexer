@@ -5,6 +5,7 @@ using CodeGraph.Persistence.Abstractions;
 using CodeIndexer.Domain;
 using CodeIndexer.Persistence.Abstractions;
 using CodeIndexing.Abstractions;
+using CodeIndexing.Agent;
 using CodeRepository.Abstractions;
 using CodeRepository.Persistence.Abstractions;
 using CodeVectorize.Abstractions;
@@ -68,8 +69,32 @@ public sealed class IndexWorker(
                 index.Repository.Name, index.Repository.Provider, revision, index.Files.Count,
                 index.EnumerateEntities().Count(), index.Relationships.Count);
 
-            // Graph projection is a pure in memory transformation of the index and has no store dependency.
-            var graph = CodeGraphProjector.ToGraph(index);
+            var indexId = await SaveCodeIndexAsync(index, stoppingToken).ConfigureAwait(false);
+            var sourceIndexId = indexId ?? CodeIndexKeys.ForIndex(index.Repository);
+            var semanticStore = codeIndexStoreOptions.Value.Enabled ? services.GetService<ISemanticIndexStore>() : null;
+            var semantic = semanticStore is null ? null : await semanticStore.LoadAsync(sourceIndexId, stoppingToken).ConfigureAwait(false);
+            var semanticIndexer = services.GetService<ISemanticCodeIndexer>();
+            if (semanticIndexer is not null)
+            {
+                var generated = await semanticIndexer.IndexAsync(location, index, stoppingToken).ConfigureAwait(false);
+                if (semanticStore is not null)
+                {
+                    var semanticId = await semanticStore.SaveIndexAsync(generated, stoppingToken).ConfigureAwait(false);
+                    semantic = new StoredSemanticIndex(semanticId, generated, DateTimeOffset.UtcNow);
+                    logger.LogInformation("Stored semantic index {SemanticId} with {EntityCount} entities and {GroupCount} groups",
+                        semanticId, generated.EnumerateEntities().Count(), generated.Groups?.Count ?? 0);
+                }
+                else
+                {
+                    semantic = new StoredSemanticIndex(sourceIndexId, generated, DateTimeOffset.UtcNow);
+                    logger.LogInformation("Semantic index produced in memory without persistence");
+                }
+            }
+            var graph = semantic is null
+                ? CodeGraphProjector.ToGraph(index)
+                : CodeGraphProjector.ToGraph(index, semantic.Index, sourceIndexId);
+            if (semantic is not null && !CodeGraphProjector.MatchesSource(index, semantic.Index, sourceIndexId))
+                logger.LogWarning("Semantic index source does not match the current syntax index; source links remain unresolved");
             logger.LogInformation("Projected graph with {NodeCount} nodes, {EdgeCount} edges and {UnresolvedEdgeCount} unresolved edges",
                 graph.Nodes.Count, graph.Edges.Count, graph.Edges.Count(edge => !edge.IsResolved));
 
@@ -78,7 +103,6 @@ public sealed class IndexWorker(
                 logger.LogWarning("Syntax diagnostic {DiagnosticId} at {FilePath}:{Line}: {Message}", diagnostic.Id,
                     diagnostic.FilePath, diagnostic.Line, diagnostic.Message);
 
-            var indexId = await SaveCodeIndexAsync(index, stoppingToken).ConfigureAwait(false);
             await SaveGraphAsync(graph, index, indexId, stoppingToken).ConfigureAwait(false);
 
             if (!vectorizeOptions.Value.Enabled)
@@ -87,20 +111,43 @@ public sealed class IndexWorker(
                 return;
             }
 
-            var vectorizer = services.GetService<ICodeVectorizer>();
+            if (semantic is null)
+            {
+                logger.LogInformation("No semantic index is available; semantic vectorization was skipped");
+                return;
+            }
+
+            var vectorizer = services.GetService<ISemanticVectorizer>();
             if (vectorizer is null)
             {
                 // Vectorization is optional, so a missing registration is reported rather than thrown.
                 logger.LogWarning("Code vectorization is enabled but no {ServiceType} is registered",
-                    nameof(ICodeVectorizer));
+                    nameof(ISemanticVectorizer));
                 return;
             }
 
-            var result = await vectorizer.VectorizeAsync(index, stoppingToken).ConfigureAwait(false);
+            var result = await vectorizer.VectorizeAsync(semantic.Index, stoppingToken).ConfigureAwait(false);
             logger.LogInformation("Generated {VectorCount} vectors with {Dimensions} dimensions using {Model}",
                 result.Vectors.Count, result.Dimensions, result.Model);
 
             await SaveVectorsAsync(result, index, indexId, stoppingToken).ConfigureAwait(false);
+            if (!string.IsNullOrWhiteSpace(vectorizeOptions.Value.SearchQuery))
+            {
+                var search = services.GetRequiredService<SemanticGraphSearch>();
+                var matches = await search.SearchAsync(sourceIndexId, vectorizeOptions.Value.SearchQuery, 5, 1,
+                    cancellationToken: stoppingToken).ConfigureAwait(false);
+                foreach (var match in matches)
+                {
+                    logger.LogInformation("Semantic match {NodeId} ({Label}), score {Score}, {NeighborCount} neighboring nodes",
+                        match.Node.Id, match.Node.Label, match.Score, match.Neighbors.Count);
+                    foreach (var neighbor in match.Neighbors)
+                        logger.LogInformation("  Neighbor {NodeId} ({Label}), {FilePath}:{Line}",
+                            neighbor.Id, neighbor.Label, neighbor.FilePath, neighbor.Line);
+                    foreach (var edge in match.Edges)
+                        logger.LogInformation("  Relationship {SourceId} -[{Kind}]-> {TargetId}",
+                            edge.SourceId, edge.Kind, edge.TargetId);
+                }
+            }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
@@ -217,7 +264,7 @@ public sealed class IndexWorker(
             return;
         }
 
-        var vectorSetId = indexId ?? CodeIndexKeys.ForIndex(index.Repository);
+        var vectorSetId = "semantic:" + (indexId ?? CodeIndexKeys.ForIndex(index.Repository));
         await store.SaveVectorsAsync(vectorSetId, result, cancellationToken).ConfigureAwait(false);
         logger.LogInformation("Stored {VectorCount} vectors for index {IndexId} using model {Model}",
             result.Vectors.Count, vectorSetId, result.Model);

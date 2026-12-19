@@ -57,5 +57,14 @@ internal static class SqliteSchema
 
         CREATE INDEX IF NOT EXISTS ix_graph_edges_source
             ON graph_edges (graph_id, source_id);
+
+        CREATE TABLE IF NOT EXISTS graph_item_metadata (
+            graph_id TEXT NOT NULL REFERENCES graphs (id) ON DELETE CASCADE,
+            item_type TEXT NOT NULL,
+            ordinal INTEGER NOT NULL,
+            domain TEXT NULL,
+            metadata_json TEXT NULL,
+            PRIMARY KEY (graph_id, item_type, ordinal)
+        );
         """;
 }

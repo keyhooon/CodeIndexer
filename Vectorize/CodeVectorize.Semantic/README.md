@@ -1,5 +1,17 @@
 # CodeVectorize.Semantic
 
+## Semantic entities and groups with Ollama
+
+`SemanticDocumentBuilder` turns each semantic entity's name, kind and properties, or a group's name and description, into text. `OllamaSemanticVectorizer` sends the texts to Ollama's `/api/embed` endpoint in batches. It embeds query text with the same configured model. Source relationships are not embedded. Vector entity IDs are the graph node IDs (`semantic:` or `semantic-group:`), while the vector set key is `semantic:` plus the source index ID, separate from the older syntax vector set.
+
+The worker configures the local endpoint as `CodeVectorize:OllamaEndpoint` and model as `CodeVectorize:Model`. A semantic index must already exist in the core store; the worker does not generate semantic assertions. To search after the worker saves its graph and vectors, set `CodeVectorize:SearchQuery`, for example:
+
+```powershell
+dotnet run --project Host/CodeIndexer.Worker -- --CodeVectorize:SearchQuery="order payment"
+```
+
+The worker logs matching graph nodes, their neighbors, and relationships. Search requires Qdrant and graph persistence. `SemanticGraphSearch.SearchAsync` also accepts a depth from zero to three and optional relationship kinds. Its graph traversal reads the stored graph and follows resolved edges in either direction. Existing semantic indexes must have a matching source fingerprint for their syntax links to resolve.
+
 Semantic Kernel implementation of the vectorization contract. It embeds the entities selected by `CodeVectorize.Abstractions` and returns `CodeVector` values from `CodeVectorize.Domain` that can be joined back to code entities by id.
 
 ## Responsibility

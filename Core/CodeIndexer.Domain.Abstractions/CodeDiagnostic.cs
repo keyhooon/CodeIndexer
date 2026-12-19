@@ -4,7 +4,7 @@ namespace CodeIndexer.Domain;
 
 /// <summary>
 /// A diagnostic produced while analyzing a file, for example a Roslyn syntax error.
-/// Diagnostics are attached to the owning <see cref="CodeFile"/> and are never dropped implicitly.
+/// Diagnostics are attached to the file that produced them and are never dropped implicitly.
 /// </summary>
 /// <param name="Id">Provider specific identifier, such as <c>CS1002</c>.</param>
 /// <param name="Severity">Severity reported by the provider, for example <c>Error</c> or <c>Warning</c>.</param>

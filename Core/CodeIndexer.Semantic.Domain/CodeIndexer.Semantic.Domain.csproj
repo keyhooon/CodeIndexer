@@ -1,8 +1,3 @@
-<!--
-  Core module domain.
-  Holds the central code model (entities, relationships, diagnostics, files, index) that modules consume.
-  It intentionally has no dependencies and mentions neither graph nor vectors, so every module can reference it.
--->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
@@ -10,4 +5,7 @@
     <Nullable>enable</Nullable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CodeIndexer.Domain.Abstractions\CodeIndexer.Domain.Abstractions.csproj" />
+  </ItemGroup>
 </Project>

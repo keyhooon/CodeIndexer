@@ -2,6 +2,8 @@
 
 Persistence contract of the core module. It defines how a host stores and reloads code indexes, without knowing about the other modules. The core module's own store is MongoDB (`CodeIndexer.Persistence.Mongo`), whose documents let entity tags carry arbitrary data shapes; SQLite remains available as an alternate provider.
 
+`IIndexStore<TIndex, TStored, TSummary>` shares the lifecycle contract for indexes implementing `ICodeIndex`. `ICodeIndexStore` and `ISemanticIndexStore` retain separate typed contracts and storage representations. Both MongoDB and SQLite provide implementations for each. Semantic indexes use a separate `semantic_indices` collection or table, with the complete semantic model serialized as JSON; nested semantic properties are not directly queryable through the store. Registration uses `AddMongoSemanticIndexStore` or `AddSqliteSemanticIndexStore`. Registering the store does not create semantic indexes; a producer must explicitly save them.
+
 ## Responsibility
 
 - `ICodeIndexStore` covers the whole lifecycle of a code index: initialize the store, save an index, load it back and list stored summaries.

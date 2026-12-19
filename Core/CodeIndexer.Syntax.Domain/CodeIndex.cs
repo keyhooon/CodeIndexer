@@ -15,7 +15,7 @@ public sealed record CodeIndex(
     RepositoryDescriptor Repository,
     IReadOnlyList<CodeFile> Files,
     IReadOnlyList<CodeRelationship> Relationships,
-    DateTimeOffset CreatedAtUtc)
+    DateTimeOffset CreatedAtUtc) : ICodeIndex
 {
     /// <summary>
     /// Enumerates every entity of every file in index order.

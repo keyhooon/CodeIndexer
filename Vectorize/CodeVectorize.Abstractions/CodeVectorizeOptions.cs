@@ -22,6 +22,12 @@ public sealed class CodeVectorizeOptions
     /// </summary>
     public string Model { get; set; } = "text-embedding-3-small";
 
+    /// <summary>Ollama HTTP endpoint used for semantic embeddings.</summary>
+    public string OllamaEndpoint { get; set; } = "http://localhost:11434";
+
+    /// <summary>Optional query executed after indexing.</summary>
+    public string? SearchQuery { get; set; }
+
     /// <summary>
     /// Number of entities sent per embedding request. Lower values reduce peak request size and cost per call.
     /// </summary>

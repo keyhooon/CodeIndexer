@@ -1,4 +1,4 @@
-// Domain model for a source range inside a repository file.
+// Shared domain model for a source range inside a repository file.
 
 namespace CodeIndexer.Domain;
 

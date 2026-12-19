@@ -20,7 +20,9 @@ public static class ServiceCollectionExtensions
         services.AddOptions<VectorStoreOptions>();
 
         // The store owns one Qdrant client and its schema initialization state, so it is shared by the process.
-        services.AddSingleton<IVectorStore, QdrantVectorStore>();
+        services.AddSingleton<QdrantVectorStore>();
+        services.AddSingleton<IVectorStore>(provider => provider.GetRequiredService<QdrantVectorStore>());
+        services.AddSingleton<ISemanticVectorSearch>(provider => provider.GetRequiredService<QdrantVectorStore>());
         return services;
     }
 }

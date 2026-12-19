@@ -3,6 +3,7 @@
 // dedicated collection. A new version is written before the metadata pointer moves, which gives callers a
 // logical atomic replacement without requiring a cross-collection transaction from Qdrant.
 
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -22,7 +23,7 @@ namespace CodeVectorize.Persistence.Qdrant;
 /// Stores vector sets in Qdrant. One collection is kept for each vector dimension because Qdrant requires a
 /// fixed vector size per collection, while a small metadata collection tracks the active version of every index.
 /// </summary>
-public sealed class QdrantVectorStore : IVectorStore, IDisposable
+public sealed class QdrantVectorStore : IVectorStore, ISemanticVectorSearch, IDisposable
 {
     private const int ScrollPageSize = 256;
     private const int UpsertBatchSize = 256;
@@ -32,6 +33,8 @@ public sealed class QdrantVectorStore : IVectorStore, IDisposable
     private readonly QdrantClient _client;
     private readonly ILogger<QdrantVectorStore> _logger;
     private readonly SemaphoreSlim _schemaGate = new(1, 1);
+    private readonly ConcurrentDictionary<string, SemaphoreSlim> _indexWriteGates =
+        new(StringComparer.Ordinal);
     private readonly string _collectionPrefix;
     private readonly string _metadataCollectionName;
     private readonly Distance _distance;
@@ -84,35 +87,44 @@ public sealed class QdrantVectorStore : IVectorStore, IDisposable
         ArgumentNullException.ThrowIfNull(result);
         ValidateResult(result);
 
-        await EnsureMetadataCollectionAsync(cancellationToken).ConfigureAwait(false);
-
-        var storedAt = DateTimeOffset.UtcNow;
-        var version = Guid.NewGuid().ToString("N");
-        var dimensions = result.Dimensions;
-        string? vectorCollectionName = null;
-
-        if (result.Vectors.Count > 0)
+        var indexGate = _indexWriteGates.GetOrAdd(indexId, _ => new SemaphoreSlim(1, 1));
+        await indexGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
-            vectorCollectionName = GetVectorCollectionName(dimensions);
-            await EnsureVectorCollectionAsync(vectorCollectionName, dimensions, cancellationToken)
+            await EnsureMetadataCollectionAsync(cancellationToken).ConfigureAwait(false);
+
+            var storedAt = DateTimeOffset.UtcNow;
+            var version = Guid.NewGuid().ToString("N");
+            var dimensions = result.Dimensions;
+            string? vectorCollectionName = null;
+
+            if (result.Vectors.Count > 0)
+            {
+                vectorCollectionName = GetVectorCollectionName(dimensions);
+                await EnsureVectorCollectionAsync(vectorCollectionName, dimensions, cancellationToken)
+                    .ConfigureAwait(false);
+                await UpsertPointsAsync(vectorCollectionName, BuildVectorPoints(indexId, result, version, storedAt),
+                    cancellationToken).ConfigureAwait(false);
+            }
+
+            var previous = await TryReadMetadataAsync(indexId, cancellationToken).ConfigureAwait(false);
+            var metadataPoint = BuildMetadataPoint(indexId, result, version, storedAt, vectorCollectionName);
+            await _client.UpsertAsync(_metadataCollectionName, [metadataPoint], wait: true,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
+
+            // The metadata pointer is now the commit point. Failure while removing an old version cannot expose
+            // a partial set because reads only accept points matching the active version.
+            await DeletePreviousVersionAsync(indexId, version, vectorCollectionName, previous, cancellationToken)
                 .ConfigureAwait(false);
-            await UpsertPointsAsync(vectorCollectionName, BuildVectorPoints(indexId, result, version, storedAt),
-                cancellationToken).ConfigureAwait(false);
+
+            _logger.LogDebug(
+                "Stored {VectorCount} vectors for index {IndexId} using model {Model} in Qdrant collection {Collection}",
+                result.Vectors.Count, indexId, result.Model, vectorCollectionName ?? "(empty set)");
         }
-
-        var previous = await TryReadMetadataAsync(indexId, cancellationToken).ConfigureAwait(false);
-        var metadataPoint = BuildMetadataPoint(indexId, result, version, storedAt, vectorCollectionName);
-        await _client.UpsertAsync(_metadataCollectionName, [metadataPoint], wait: true,
-            cancellationToken: cancellationToken).ConfigureAwait(false);
-
-        // The metadata pointer is now the commit point. Failure while removing an old version cannot expose a
-        // partial set because reads only accept points matching the active version.
-        await DeletePreviousVersionAsync(indexId, version, vectorCollectionName, previous, cancellationToken)
-            .ConfigureAwait(false);
-
-        _logger.LogDebug(
-            "Stored {VectorCount} vectors for index {IndexId} using model {Model} in Qdrant collection {Collection}",
-            result.Vectors.Count, indexId, result.Model, vectorCollectionName ?? "(empty set)");
+        finally
+        {
+            indexGate.Release();
+        }
     }
 
     /// <inheritdoc />
@@ -170,11 +182,39 @@ public sealed class QdrantVectorStore : IVectorStore, IDisposable
             .ToList();
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<SemanticVectorMatch>> SearchAsync(string indexId, string model,
+        IReadOnlyList<float> query, int limit, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(indexId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(model);
+        ArgumentNullException.ThrowIfNull(query);
+        if (limit <= 0 || query.Count == 0 || query.Any(value => !float.IsFinite(value)))
+            throw new ArgumentException("A nonempty finite query and a positive limit are required.");
+        await EnsureMetadataCollectionAsync(cancellationToken).ConfigureAwait(false);
+        var metadata = await TryReadMetadataAsync(indexId, cancellationToken).ConfigureAwait(false);
+        if (metadata is null || metadata.VectorCount == 0)
+            return [];
+        if (!string.Equals(metadata.Model, model, StringComparison.Ordinal) || metadata.Dimensions != query.Count)
+            throw new InvalidOperationException("Query model and dimensions must match the active vector set.");
+        var filter = new Filter();
+        filter.Must.Add(MatchKeyword("indexId", indexId));
+        filter.Must.Add(MatchKeyword("version", metadata.ActiveVersion));
+        var points = await _client.QueryAsync(metadata.CollectionName ?? GetVectorCollectionName(metadata.Dimensions),
+            query.ToArray(), filter: filter, limit: (ulong)limit, payloadSelector: true,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+        return points.Select(point => new SemanticVectorMatch(point.Payload["entityId"].StringValue,
+            point.Payload["entityName"].StringValue, point.Score)).ToArray();
+    }
+
     /// <summary>
     /// Releases the Qdrant client and the initialization gate owned by this singleton store.
     /// </summary>
     public void Dispose()
     {
+        foreach (var gate in _indexWriteGates.Values)
+            gate.Dispose();
+        _indexWriteGates.Clear();
         _client.Dispose();
         _schemaGate.Dispose();
     }
