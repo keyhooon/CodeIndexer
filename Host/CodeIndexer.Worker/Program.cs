@@ -25,16 +25,46 @@ using CodeVectorize.Persistence.Sqlite;
 using CodeVectorize.Semantic;
 using Microsoft.Extensions.AI;
 using OllamaSharp;
+using CodeIndexer.Pipeline;
+using OpenTelemetry.Exporter;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
+using Serilog;
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.Configuration.AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.Local.json"), optional: true, reloadOnChange: true)
     .AddEnvironmentVariables()
     .AddCommandLine(args);
 
+var seqEnabled = builder.Configuration.GetValue("Seq:Enabled", true);
+var seqUrl = builder.Configuration["Seq:ServerUrl"] ?? "http://127.0.0.1:5341";
+var seqApiKey = builder.Configuration["Seq:ApiKey"];
+builder.Services.AddSerilog((_, configuration) =>
+{
+    configuration.MinimumLevel.Information().Enrich.FromLogContext().WriteTo.Console();
+    if (seqEnabled)
+        configuration.WriteTo.Seq(seqUrl, apiKey: string.IsNullOrWhiteSpace(seqApiKey) ? null : seqApiKey);
+});
+if (seqEnabled)
+{
+    var traceEndpoint = new Uri(new Uri(seqUrl.TrimEnd('/') + "/"), "ingest/otlp/v1/traces");
+    builder.Services.AddOpenTelemetry()
+        .ConfigureResource(resource => resource.AddService("CodeIndexer.Worker"))
+        .WithTracing(tracing => tracing.AddSource(PipelineTelemetry.SourceName, SemanticAgentTelemetry.SourceName)
+            .AddOtlpExporter(exporter =>
+            {
+                exporter.Endpoint = traceEndpoint;
+                exporter.Protocol = OtlpExportProtocol.HttpProtobuf;
+                if (!string.IsNullOrWhiteSpace(seqApiKey))
+                    exporter.Headers = "X-Seq-ApiKey=" + seqApiKey;
+            }));
+}
+
 // Options are bound once so both the container and the selection logic below read the same values.
 builder.Services.Configure<RepositoryOptions>(builder.Configuration.GetSection(RepositoryOptions.SectionName));
 builder.Services.Configure<CodeVectorizeOptions>(builder.Configuration.GetSection(CodeVectorizeOptions.SectionName));
 builder.Services.Configure<SemanticAgentOptions>(builder.Configuration.GetSection(SemanticAgentOptions.SectionName));
+builder.Services.Configure<IndexPipelineOptions>(builder.Configuration.GetSection(IndexPipelineOptions.SectionName));
 builder.Services.Configure<CodeIndexStoreOptions>(
     builder.Configuration.GetSection(CodeIndexStoreOptions.SectionName));
 builder.Services.Configure<RepositoryStoreOptions>(
@@ -70,6 +100,7 @@ if (semanticAgentOptions.Enabled)
     builder.Services.AddSingleton<IChatClient>(_ => new OllamaApiClient(new Uri(semanticAgentOptions.Endpoint), semanticAgentOptions.Model));
     builder.Services.AddSingleton<ISemanticContextSearch, StoredSemanticContextSearch>();
     builder.Services.AddSingleton<ISemanticCodeIndexer, AgentSemanticCodeIndexer>();
+    builder.Services.AddSingleton<ISemanticGroupRefiner, SemanticGroupRefiner>();
 }
 
 var vectorizeOptions = builder.Configuration.GetSection(CodeVectorizeOptions.SectionName).Get<CodeVectorizeOptions>()
@@ -161,5 +192,10 @@ if (vectorStoreOptions.Enabled)
     }
 }
 
+if (builder.Configuration.GetValue<bool>("Dashboard:ControlEnabled"))
+{
+    builder.Services.AddSingleton<DashboardProgress>();
+    builder.Services.AddHostedService<DashboardControlService>();
+}
 builder.Services.AddHostedService<IndexWorker>();
 await builder.Build().RunAsync();

@@ -13,6 +13,7 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);repositories/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\Pipeline\CodeIndexer.Pipeline\CodeIndexer.Pipeline.csproj" />
     <ProjectReference Include="..\..\Core\CodeIndexer.Persistence.Abstractions\CodeIndexer.Persistence.Abstractions.csproj" />
     <ProjectReference Include="..\..\Core\CodeIndexer.Persistence.Mongo\CodeIndexer.Persistence.Mongo.csproj" />
     <ProjectReference Include="..\..\Core\CodeIndexer.Persistence.Sqlite\CodeIndexer.Persistence.Sqlite.csproj" />
@@ -34,6 +35,11 @@
     <ProjectReference Include="..\..\Vectorize\CodeVectorize.Persistence.Sqlite\CodeVectorize.Persistence.Sqlite.csproj" />
     <ProjectReference Include="..\..\Vectorize\CodeVectorize.Semantic\CodeVectorize.Semantic.csproj" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.0" />
+    <PackageReference Include="Serilog.Extensions.Hosting" Version="9.0.0" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
+    <PackageReference Include="Serilog.Sinks.Seq" Version="9.2.0" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.20.0" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.20.0" />
   </ItemGroup>
   <ItemGroup>
     <None Update="appsettings.json">

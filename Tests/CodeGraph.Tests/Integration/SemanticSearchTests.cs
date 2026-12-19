@@ -5,6 +5,9 @@ using CodeGraph.Tests.Support;
 using CodeIndexer.Persistence.Abstractions;
 using CodeIndexer.Worker;
 using CodeIndexer.Semantic.Domain;
+using CodeIndexer.Persistence.Sqlite;
+using CodeIndexing.Agent;
+using CodeRepository.FileSystem;
 using CodeIndexing.Tests.Support;
 using CodeRepository.Abstractions;
 using CodeVectorize.Abstractions;
@@ -14,6 +17,7 @@ using CodeVectorize.Semantic;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Qdrant.Client;
+using OllamaSharp;
 using Xunit;
 using System.Text.Json.Nodes;
 
@@ -21,6 +25,63 @@ namespace CodeGraph.Tests.Integration;
 
 public sealed class SemanticSearchTests
 {
+    [AgentServicesFact]
+    public async Task AgentIndexPersistsProjectsEmbedsAndSearches()
+    {
+        using var workspace = new IndexingWorkspace();
+        File.Delete(Path.Combine(workspace.RepositoryPath, "Broken.cs"));
+        var location = new RepositoryLocation(workspace.RepositoryPath);
+        var syntax = await workspace.FileSystemIndexer().IndexAsync(location);
+        using var chat = new OllamaApiClient(new Uri("http://127.0.0.1:11434"), "qwen3.5:4b");
+        var indexer = new AgentSemanticCodeIndexer(
+            new FileSystemRepositoryProvider(Options.Create(new RepositoryOptions { ExcludedDirectories = [".git"] })),
+            chat, Options.Create(new SemanticAgentOptions { Model = "qwen3.5:4b" }),
+            NullLogger<AgentSemanticCodeIndexer>.Instance);
+        var semantic = await indexer.IndexAsync(location, syntax);
+        Assert.NotEmpty(semantic.EnumerateEntities());
+        var coreStore = new SqliteSemanticIndexStore(Options.Create(new CodeIndexStoreOptions
+        {
+            Provider = CodeIndexStoreProviders.Sqlite,
+            ConnectionString = $"Data Source={Path.Combine(workspace.Root, "semantic.db")};Pooling=False"
+        }));
+        var indexId = await coreStore.SaveIndexAsync(semantic);
+        var loaded = await coreStore.LoadAsync(indexId);
+        Assert.NotNull(loaded);
+        var graph = CodeGraphProjector.ToGraph(syntax, loaded.Index, indexId);
+        var graphStore = new SqliteGraphStore(Options.Create(new GraphStoreOptions
+        {
+            Provider = GraphStoreProviders.Sqlite,
+            ConnectionString = $"Data Source={Path.Combine(workspace.Root, "semantic-graph.db")};Pooling=False"
+        }), NullLogger<SqliteGraphStore>.Instance);
+        await graphStore.SaveGraphAsync(indexId, graph);
+
+        var endpoint = Environment.GetEnvironmentVariable("CODEINDEXER_TEST_QDRANT_URI")!;
+        var apiKey = Environment.GetEnvironmentVariable("CODEINDEXER_TEST_QDRANT_API_KEY");
+        var prefix = "semantic_agent_test_" + Guid.NewGuid().ToString("N");
+        using var qdrant = new QdrantVectorStore(Options.Create(new VectorStoreOptions
+        {
+            Provider = VectorStoreProviders.Qdrant, ConnectionString = endpoint, ApiKey = apiKey ?? string.Empty,
+            CollectionPrefix = prefix, Distance = "Cosine"
+        }), NullLogger<QdrantVectorStore>.Instance);
+        using var cleanup = new QdrantClient(new Uri(endpoint), apiKey: apiKey);
+        using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+        var options = Options.Create(new CodeVectorizeOptions { Model = "bge-m3:latest", OllamaEndpoint = "http://127.0.0.1:11434" });
+        var vectorizer = new OllamaSemanticVectorizer(http, options);
+        try
+        {
+            var vectors = await vectorizer.VectorizeAsync(loaded.Index);
+            await qdrant.SaveVectorsAsync("semantic:" + indexId, vectors);
+            var search = new SemanticGraphSearch(vectorizer, qdrant, graphStore, options);
+            var matches = await search.SearchAsync(indexId, semantic.EnumerateEntities().First().Name, 20, 1);
+            Assert.Contains(matches, match => match.Edges.Any(edge => edge.Kind == "DESCRIBES_CODE" && edge.IsResolved));
+        }
+        finally
+        {
+            foreach (var name in (await cleanup.ListCollectionsAsync()).Where(name => name.StartsWith(prefix + "_", StringComparison.Ordinal)))
+                await cleanup.DeleteCollectionAsync(name);
+        }
+    }
+
     [Fact]
     public async Task DocumentBuilderIncludesSemanticPropertiesAndGroupDescription()
     {
@@ -82,6 +143,9 @@ public sealed class SemanticSearchTests
             Assert.All(group.Edges, edge => Assert.Equal("HAS_MEMBER", edge.Kind));
             await Assert.ThrowsAsync<InvalidOperationException>(() => store.SearchAsync("semantic:" + indexId,
                 "different-model", result.Vectors[0].Values, 2));
+            await graphStore.SaveGraphAsync(indexId, graph with { SemanticCreatedAtUtc = semantic.CreatedAtUtc.AddSeconds(1) });
+            await Assert.ThrowsAsync<InvalidOperationException>(() => search.SearchAsync(indexId, "Order payment", 10, 1));
+            await graphStore.SaveGraphAsync(indexId, graph);
             var replacement = result with { Vectors = result.Vectors.Where(vector => vector.EntityId != "semantic-group:payments").ToArray() };
             await store.SaveVectorsAsync("semantic:" + indexId, replacement);
             var replaced = await search.SearchAsync(indexId, "Order payment", 10, 1);
@@ -103,5 +167,15 @@ public sealed class SemanticServicesFactAttribute : FactAttribute
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CODEINDEXER_TEST_OLLAMA_URI")) ||
             string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CODEINDEXER_TEST_QDRANT_URI")))
             Skip = "Set CODEINDEXER_TEST_OLLAMA_URI and CODEINDEXER_TEST_QDRANT_URI to run the service test.";
+    }
+}
+
+public sealed class AgentServicesFactAttribute : FactAttribute
+{
+    public AgentServicesFactAttribute()
+    {
+        if (Environment.GetEnvironmentVariable("CODEINDEXER_TEST_OLLAMA_AGENT") != "1" ||
+            string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CODEINDEXER_TEST_QDRANT_URI")))
+            Skip = "Set CODEINDEXER_TEST_OLLAMA_AGENT and CODEINDEXER_TEST_QDRANT_URI to run the end-to-end test.";
     }
 }

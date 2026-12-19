@@ -6,6 +6,7 @@
 # User-specific files
 Host/CodeIndexer.Worker/appsettings.Local.json
 Host/CodeIndexer.Worker/repositories/
+Host/CodeIndexer.Dashboard/dashboard.local.json
 *.rsuser
 *.suo
 *.user

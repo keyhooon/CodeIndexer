@@ -1,0 +1,3 @@
+# CodeIndexer.Pipeline
+
+`PipelineEngine<T>` composes named asynchronous `IPipelineStep<T>` classes or `PipelineStep<T>` delegates. Call `Add` in execution order and `RunAsync` with the initial state and cancellation token. The engine uses .NET Dataflow blocks, runs each stage once in order, and stops on failure or cancellation. Loops can be composed by adding a sequence of stages multiple times. Its `CodeIndexer.Pipeline` activity source emits a span for each stage, and an optional observer reports start, duration and failures. It is an in-process engine; it does not provide durable checkpoints, scheduling, or distributed transactions.

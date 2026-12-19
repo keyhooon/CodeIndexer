@@ -24,9 +24,12 @@ public sealed class SemanticAgentTests
         var syntax = await workspace.FileSystemIndexer().IndexAsync(location);
         var source = syntax.EnumerateEntities().First();
         using var client = new TestChatClient(source.Id);
-        var indexer = CreateIndexer(client);
+        var context = new TestContextSearch();
+        var indexer = CreateIndexer(client, context: context);
         var semantic = await indexer.IndexAsync(location, syntax);
         Assert.True(client.SourceToolCalled);
+        Assert.True(context.Called);
+        Assert.False(string.IsNullOrWhiteSpace(semantic.SourceContentFingerprint));
         var entity = Assert.Single(semantic.EnumerateEntities());
         Assert.Equal(source.Id, entity.SourceEntityId);
         Assert.Equal("model-test", entity.Context.Provenance.Producer);
@@ -49,6 +52,40 @@ public sealed class SemanticAgentTests
         await Assert.ThrowsAsync<InvalidDataException>(() => CreateIndexer(client).IndexAsync(location, syntax));
     }
 
+    [Fact]
+    public async Task AgentRejectsSourceChangesDuringAnalysis()
+    {
+        using var workspace = new IndexingWorkspace();
+        File.Delete(Path.Combine(workspace.RepositoryPath, "Broken.cs"));
+        var location = new RepositoryLocation(workspace.RepositoryPath);
+        var syntax = await workspace.FileSystemIndexer().IndexAsync(location);
+        var sourcePath = Path.Combine(workspace.RepositoryPath, "Worker.cs");
+        using var client = new TestChatClient(syntax.EnumerateEntities().First().Id,
+            () => File.AppendAllText(sourcePath, "\n// changed"));
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => CreateIndexer(client).IndexAsync(location, syntax));
+        Assert.Contains("changed during semantic indexing", exception.Message);
+    }
+
+    [Fact]
+    public async Task AgentCanLinkEntitiesAcrossFiles()
+    {
+        using var workspace = new IndexingWorkspace();
+        File.Delete(Path.Combine(workspace.RepositoryPath, "Broken.cs"));
+        await File.WriteAllTextAsync(Path.Combine(workspace.RepositoryPath, "Second.cs"), "class Second { void Run() {} }");
+        var location = new RepositoryLocation(workspace.RepositoryPath);
+        var syntax = await workspace.FileSystemIndexer().IndexAsync(location);
+        var files = syntax.Files.Where(file => file.Entities.Count > 0).ToArray();
+        var firstId = files[0].Entities[0].Id;
+        var secondId = files[1].Entities[0].Id;
+        var previous = $"{files[0].RelativePath.Length}:{files[0].RelativePath}:one";
+        using var client = new TestChatClient(firstId, secondSourceId: secondId, previousId: previous);
+        var semantic = await CreateIndexer(client).IndexAsync(location, syntax);
+        var graph = CodeGraphProjector.ToGraph(syntax, semantic, semantic.SourceIndexId!);
+        Assert.Contains(semantic.Relationships, relation => relation.Kind == "uses" && relation.TargetId == previous);
+        Assert.Contains(graph.Edges, edge => edge.Kind == "uses" && edge.IsResolved);
+        Assert.Contains(semantic.GroupMembers!, member => member.MemberId == previous);
+    }
+
     [OllamaAgentFact]
     public async Task OllamaAgentAnalyzesRepositorySource()
     {
@@ -64,12 +101,25 @@ public sealed class SemanticAgentTests
         Assert.NotEmpty(result.EnumerateEntities());
     }
 
-    private static AgentSemanticCodeIndexer CreateIndexer(IChatClient client, string model = "model-test") =>
+    private static AgentSemanticCodeIndexer CreateIndexer(IChatClient client, string model = "model-test", ISemanticContextSearch? context = null) =>
         new(new FileSystemRepositoryProvider(Options.Create(new RepositoryOptions { ExcludedDirectories = [".git"] })),
             client, Options.Create(new SemanticAgentOptions { Model = model, TimeoutSecondsPerFile = 300 }),
-            NullLogger<AgentSemanticCodeIndexer>.Instance);
+            NullLogger<AgentSemanticCodeIndexer>.Instance, context);
 
-    private sealed class TestChatClient(string sourceId) : IChatClient
+    private sealed class TestContextSearch : ISemanticContextSearch
+    {
+        public bool Called { get; private set; }
+        public Task<string> SearchAsync(CodeIndexer.Domain.CodeIndex syntaxIndex, string sourceContentFingerprint,
+            string query, CancellationToken cancellationToken)
+        {
+            Called = true;
+            Assert.False(string.IsNullOrWhiteSpace(sourceContentFingerprint));
+            return Task.FromResult("[]");
+        }
+    }
+
+    private sealed class TestChatClient(string sourceId, Action? afterRead = null, string? secondSourceId = null,
+        string? previousId = null) : IChatClient
     {
         private int _calls;
         public bool SourceToolCalled { get; private set; }
@@ -78,7 +128,7 @@ public sealed class SemanticAgentTests
             CancellationToken cancellationToken = default)
         {
             _calls++;
-            if (_calls == 1)
+            if (_calls % 2 == 1)
             {
                 Assert.Contains(options!.Tools!, tool => tool.Name == "read_source");
                 Assert.Contains(options.Tools!, tool => tool.Name == "graph_neighbors");
@@ -87,14 +137,19 @@ public sealed class SemanticAgentTests
                 {
                     ["startLine"] = 1, ["lineCount"] = 50
                 });
-                return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, [call])));
+                var currentId = _calls > 1 && secondSourceId is not null ? secondSourceId : sourceId;
+                var graph = new FunctionCallContent("call-2", "graph_neighbors", new Dictionary<string, object?> { ["entityId"] = currentId });
+                var search = new FunctionCallContent("call-3", "search_semantics", new Dictionary<string, object?> { ["query"] = "work" });
+                var prior = new FunctionCallContent("call-4", "list_prior_semantics", new Dictionary<string, object?> { ["offset"] = 0 });
+                return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, [call, graph, search, prior])));
             }
             SourceToolCalled = messages.SelectMany(message => message.Contents).OfType<FunctionResultContent>().Any();
+            afterRead?.Invoke();
             var result = JsonSerializer.Serialize(new
             {
-                entities = new[] { new { id = "one", name = "Worker", sourceEntityId = sourceId, responsibility = "Run work", usage = "Invoke work" } },
-                relationships = Array.Empty<object>(),
-                groups = new[] { new { id = "group", name = "Work", description = "Work flow", entityIds = new[] { "one" } } }
+                entities = new[] { new { id = "one", name = "Worker", sourceEntityId = _calls > 2 && secondSourceId is not null ? secondSourceId : sourceId, responsibility = "Run work", usage = "Invoke work" } },
+                relationships = _calls > 2 && previousId is not null ? new[] { new { sourceId = "one", targetId = previousId, kind = "uses" } } : [],
+                groups = new[] { new { id = "group", name = "Work", description = "Work flow", entityIds = _calls > 2 && previousId is not null ? new[] { "one", previousId } : new[] { "one" } } }
             });
             return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, result)));
         }

@@ -66,5 +66,10 @@ internal static class SqliteSchema
             metadata_json TEXT NULL,
             PRIMARY KEY (graph_id, item_type, ordinal)
         );
+
+        CREATE TABLE IF NOT EXISTS graph_semantic_metadata (
+            graph_id TEXT PRIMARY KEY REFERENCES graphs (id) ON DELETE CASCADE,
+            semantic_created_at TEXT NOT NULL
+        );
         """;
 }

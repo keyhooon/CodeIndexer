@@ -2,21 +2,24 @@ using System.ComponentModel;
 using System.Text.Json;
 using CodeGraph.Domain;
 using CodeIndexer.Domain;
+using CodeIndexer.Semantic.Domain;
 
 namespace CodeIndexing.Agent;
 
 internal sealed class SemanticAgentTools(CodeFile file, string source, CodeGraph.Domain.CodeGraph graph,
-    CodeIndex index, string sourceContentFingerprint, ISemanticContextSearch? contextSearch, int maxCalls, CancellationToken cancellationToken)
+    CodeIndex index, string sourceContentFingerprint, IReadOnlyList<SemanticEntity> priorEntities,
+    ISemanticContextSearch? contextSearch, int maxCalls, CancellationToken cancellationToken)
 {
     private readonly string[] _lines = source.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
     private int _calls;
     internal bool SourceInspected { get; private set; }
+    internal bool BudgetExceeded => Volatile.Read(ref _calls) > maxCalls;
 
     [Description("Read source lines from the current repository file. Lines are one-based; request at most 100 lines.")]
     public string ReadSource(int startLine, int lineCount)
     {
         CountCall();
-        if (startLine < 1 || lineCount is < 1 or > 100)
+        if (startLine < 1 || startLine > _lines.Length || lineCount is < 1 or > 100)
             return "Invalid line range.";
         SourceInspected = true;
         return JsonSerializer.Serialize(new
@@ -49,6 +52,16 @@ internal sealed class SemanticAgentTools(CodeFile file, string source, CodeGraph
             return "Unknown syntax entity.";
         var edges = graph.Edges.Where(edge => edge.SourceId == entityId || edge.TargetId == entityId).Take(30).ToArray();
         return JsonSerializer.Serialize(new { edges, nodes = graph.Nodes.Where(node => edges.Any(edge => edge.SourceId == node.Id || edge.TargetId == node.Id)).Take(40) });
+    }
+
+    [Description("List up to 30 semantic entities inferred from earlier repository files, beginning at zero-based offset.")]
+    public string ListPriorSemantics(int offset)
+    {
+        CountCall();
+        if (offset < 0)
+            return "Invalid offset.";
+        return JsonSerializer.Serialize(new { total = priorEntities.Count, entities = priorEntities.Skip(offset).Take(30)
+            .Select(entity => new { entity.Id, entity.Name, entity.SourceEntityId, entity.Properties }) });
     }
 
     [Description("Search a compatible previously stored semantic index and its graph for a short concept query.")]

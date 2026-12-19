@@ -20,8 +20,11 @@ public sealed class SemanticGraphSearch(ISemanticVectorizer vectorizer, ISemanti
         var graph = await graphs.LoadGraphAsync(indexId, cancellationToken).ConfigureAwait(false);
         if (graph is null)
             return [];
+        if (graph.Graph.SemanticCreatedAtUtc is null)
+            return [];
         var embedding = await vectorizer.EmbedQueryAsync(query, cancellationToken).ConfigureAwait(false);
-        var hits = await vectors.SearchAsync("semantic:" + indexId, options.Value.Model, embedding, limit, cancellationToken).ConfigureAwait(false);
+        var hits = await vectors.SearchAsync("semantic:" + indexId, options.Value.Model, embedding, limit,
+            graph.Graph.SemanticCreatedAtUtc, cancellationToken).ConfigureAwait(false);
         var nodes = graph.Graph.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
         var matches = new List<SemanticGraphMatch>();
         foreach (var hit in hits)

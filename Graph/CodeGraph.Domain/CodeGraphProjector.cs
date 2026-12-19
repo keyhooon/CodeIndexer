@@ -80,7 +80,7 @@ public static class CodeGraphProjector
             edges.Add(new CodeGraphEdge(GroupId(membership.GroupId), targetId, membership.MemberId,
                 "HAS_MEMBER", resolved, "semantic", JsonSerializer.Serialize(membership)));
         }
-        return new CodeGraph(index.Repository, nodes, edges, index.CreatedAtUtc);
+        return new CodeGraph(index.Repository, nodes, edges, index.CreatedAtUtc, semanticIndex.CreatedAtUtc);
     }
 
     private static string SyntaxId(string id) => "syntax:" + id;

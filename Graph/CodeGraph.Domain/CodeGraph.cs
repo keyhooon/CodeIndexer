@@ -12,8 +12,10 @@ namespace CodeGraph.Domain;
 /// <param name="Nodes">Nodes derived from the indexed entities.</param>
 /// <param name="Edges">Edges derived from the indexed relationships.</param>
 /// <param name="CreatedAtUtc">Time the source index was created, in UTC.</param>
+/// <param name="SemanticCreatedAtUtc">Creation time of the semantic index used by this graph, if any.</param>
 public sealed record CodeGraph(
     RepositoryDescriptor Repository,
     IReadOnlyList<CodeGraphNode> Nodes,
     IReadOnlyList<CodeGraphEdge> Edges,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc,
+    DateTimeOffset? SemanticCreatedAtUtc = null);

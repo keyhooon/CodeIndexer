@@ -5,7 +5,8 @@ public interface ISemanticVectorSearch
 {
     /// <summary>Returns the most similar graph node identifiers for an index and model.</summary>
     Task<IReadOnlyList<SemanticVectorMatch>> SearchAsync(string indexId, string model,
-        IReadOnlyList<float> query, int limit, CancellationToken cancellationToken = default);
+        IReadOnlyList<float> query, int limit, DateTimeOffset? expectedCreatedAtUtc = null,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>A graph node identifier and its similarity score.</summary>

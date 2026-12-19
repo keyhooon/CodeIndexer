@@ -61,6 +61,15 @@ public sealed class SqliteGraphStore : IGraphStore
         await DeleteGraphRowsAsync(connection, transaction, graphId, cancellationToken).ConfigureAwait(false);
         await InsertGraphRowAsync(connection, transaction, graphId, graph, resolvedEdgeCount, storedAt,
             cancellationToken).ConfigureAwait(false);
+        if (graph.SemanticCreatedAtUtc is { } semanticCreatedAt)
+        {
+            await using var semanticCommand = connection.CreateCommand();
+            semanticCommand.Transaction = transaction;
+            semanticCommand.CommandText = "INSERT INTO graph_semantic_metadata (graph_id, semantic_created_at) VALUES (@id, @created)";
+            semanticCommand.Parameters.AddWithValue("@id", graphId);
+            semanticCommand.Parameters.AddWithValue("@created", FormatTimestamp(semanticCreatedAt));
+            await semanticCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
         await InsertNodesAsync(connection, transaction, graphId, graph, cancellationToken).ConfigureAwait(false);
         await InsertEdgesAsync(connection, transaction, graphId, graph, cancellationToken).ConfigureAwait(false);
         await InsertMetadataAsync(connection, transaction, graphId, graph, cancellationToken).ConfigureAwait(false);
@@ -83,14 +92,15 @@ public sealed class SqliteGraphStore : IGraphStore
         RepositoryDescriptor repository;
         DateTimeOffset createdAt;
         DateTimeOffset storedAt;
+        DateTimeOffset? semanticCreatedAt = null;
         await using (var headerCommand = connection.CreateCommand())
         {
             headerCommand.CommandText =
                 """
-                SELECT repository_name, repository_location, repository_provider, repository_revision, created_at,
-                       stored_at
-                FROM graphs
-                WHERE id = @id
+                SELECT g.repository_name, g.repository_location, g.repository_provider, g.repository_revision, g.created_at,
+                       g.stored_at, m.semantic_created_at
+                FROM graphs g LEFT JOIN graph_semantic_metadata m ON m.graph_id = g.id
+                WHERE g.id = @id
                 """;
             headerCommand.Parameters.AddWithValue("@id", graphId);
 
@@ -102,6 +112,7 @@ public sealed class SqliteGraphStore : IGraphStore
                 ReadNullableString(reader, 3));
             createdAt = ParseTimestamp(reader.GetString(4));
             storedAt = ParseTimestamp(reader.GetString(5));
+            semanticCreatedAt = reader.IsDBNull(6) ? null : ParseTimestamp(reader.GetString(6));
         }
 
         var nodes = new List<CodeGraphNode>();
@@ -147,7 +158,7 @@ public sealed class SqliteGraphStore : IGraphStore
             }
         }
 
-        return new StoredGraph(graphId, new GraphModel(repository, nodes, edges, createdAt), storedAt);
+        return new StoredGraph(graphId, new GraphModel(repository, nodes, edges, createdAt, semanticCreatedAt), storedAt);
     }
 
     /// <inheritdoc />
@@ -272,6 +283,7 @@ public sealed class SqliteGraphStore : IGraphStore
             DELETE FROM graph_edges WHERE graph_id = @id;
             DELETE FROM graph_nodes WHERE graph_id = @id;
             DELETE FROM graph_item_metadata WHERE graph_id = @id;
+            DELETE FROM graph_semantic_metadata WHERE graph_id = @id;
             DELETE FROM graphs WHERE id = @id;
             """;
         command.Parameters.AddWithValue("@id", graphId);

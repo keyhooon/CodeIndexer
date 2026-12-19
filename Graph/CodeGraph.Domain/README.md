@@ -8,7 +8,7 @@ A semantic producer must set `SourceIndexId` to the syntax store key and `Source
 
 Each `SemanticGroup` becomes a `SemanticGroup` node with a `semantic-group:` identifier. Explicit `SemanticGroupMember` assertions become `HAS_MEMBER` edges from the group to a syntax or semantic entity. Each group and membership carries its own serialized assertion context. Missing members remain unresolved; a membership referring to a missing group is rejected. Syntax memberships require the same source verification as `DESCRIBES_CODE` links.
 
-The worker loads a semantic index from the configured core store using the current syntax key, if one exists. It does not produce semantic assertions. An older semantic index with no fingerprint is included but its source links remain unresolved. SQLite and Neo4j preserve domain and metadata fields; older graphs without those fields remain readable.
+The worker runs the semantic agent when enabled; otherwise it loads a semantic index from the core store if one exists. An older semantic index with no fingerprint is included but its source links remain unresolved. SQLite and Neo4j preserve domain and metadata fields; older graphs without those fields remain readable. Combined graphs record the semantic index creation time so vector search can reject a differently versioned vector set.
 
 ## Responsibility
 

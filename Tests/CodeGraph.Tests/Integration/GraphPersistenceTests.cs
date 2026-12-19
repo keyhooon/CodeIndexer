@@ -90,6 +90,7 @@ public sealed class GraphPersistenceTests
         Assert.NotNull(loaded);
         Assert.Equal(graph.Repository, loaded.Graph.Repository);
         Assert.Equal(graph.CreatedAtUtc, loaded.Graph.CreatedAtUtc);
+        Assert.Equal(graph.SemanticCreatedAtUtc, loaded.Graph.SemanticCreatedAtUtc);
         Assert.Equal(graph.Nodes, loaded.Graph.Nodes);
         Assert.Equal(graph.Edges, loaded.Graph.Edges);
         Assert.Contains(await store.ListGraphsAsync(), summary => summary.Id == graphId);

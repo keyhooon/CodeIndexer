@@ -110,6 +110,7 @@ public sealed class Neo4jGraphStore : IGraphStore, IAsyncDisposable
                 ["repositoryProvider"] = graph.Repository.Provider,
                 ["repositoryRevision"] = graph.Repository.Revision is null ? null! : graph.Repository.Revision,
                 ["createdAtUtc"] = FormatTimestamp(graph.CreatedAtUtc),
+                ["semanticCreatedAtUtc"] = graph.SemanticCreatedAtUtc is { } semanticCreatedAt ? FormatTimestamp(semanticCreatedAt) : null!,
                 ["storedAtUtc"] = FormatTimestamp(storedAt),
                 ["nodeCount"] = graph.Nodes.Count,
                 ["edgeCount"] = graph.Edges.Count,
@@ -173,8 +174,10 @@ public sealed class Neo4jGraphStore : IGraphStore, IAsyncDisposable
                 header.Get<string?>("repositoryRevision"));
             var createdAt = ParseTimestamp(header.Get<string>("createdAtUtc"));
             var storedAt = ParseTimestamp(header.Get<string>("storedAtUtc"));
+            var semanticCreatedAtText = header.Get<string?>("semanticCreatedAtUtc");
+            var semanticCreatedAt = semanticCreatedAtText is null ? (DateTimeOffset?)null : ParseTimestamp(semanticCreatedAtText);
 
-            return new StoredGraph(graphId, new GraphModel(repository, nodes, edges, createdAt), storedAt);
+            return new StoredGraph(graphId, new GraphModel(repository, nodes, edges, createdAt, semanticCreatedAt), storedAt);
         }).ConfigureAwait(false);
     }
 
@@ -423,6 +426,7 @@ public sealed class Neo4jGraphStore : IGraphStore, IAsyncDisposable
             repositoryProvider: $repositoryProvider,
             repositoryRevision: $repositoryRevision,
             createdAtUtc: $createdAtUtc,
+            semanticCreatedAtUtc: $semanticCreatedAtUtc,
             storedAtUtc: $storedAtUtc,
             nodeCount: $nodeCount,
             edgeCount: $edgeCount,
@@ -438,6 +442,7 @@ public sealed class Neo4jGraphStore : IGraphStore, IAsyncDisposable
                g.repositoryProvider AS repositoryProvider,
                g.repositoryRevision AS repositoryRevision,
                g.createdAtUtc AS createdAtUtc,
+               g.semanticCreatedAtUtc AS semanticCreatedAtUtc,
                g.storedAtUtc AS storedAtUtc
         """;
 

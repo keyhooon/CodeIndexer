@@ -1,0 +1,68 @@
+@page "/"
+@implements IDisposable
+@inject DashboardStore Store
+@inject WorkerController Worker
+
+<PageTitle>داشبورد CodeIndexer</PageTitle>
+<div class="shell">
+    <header class="topbar"><div class="brand"><span class="mark">◈</span><div><strong>CodeIndexer</strong><small>INDEXING CONTROL CENTER</small></div></div><span class="local">● اتصال محلی</span></header>
+    <main>
+        <div class="intro"><div><span class="eyebrow">کنترل و مشاهده‌پذیری</span><h1>داشبورد ایندکسینگ</h1><p>مخزن را انتخاب کنید، پایپ‌لاین را اجرا کنید و مراحل را زنده ببینید.</p></div><a class="seq" href="http://127.0.0.1:5341" target="_blank" rel="noopener noreferrer">مشاهده لاگ در Seq ↗</a></div>
+        @if (settings is null) { <p>@(message ?? "در حال بارگذاری تنظیمات…")</p> }
+        else
+        {
+            @if (!string.IsNullOrWhiteSpace(message)) { <div class="notice" role="status">@message</div> }
+            <section class="overview">
+                <article class="metric"><span>وضعیت ورکر</span><strong><i class="dot @(IsActive ? "active" : "")"></i>@StatusText(snapshot.Status)</strong><small>فرایند مدیریت‌شده توسط داشبورد</small></article>
+                <article class="metric"><span>مرحله فعلی</span><strong class="stage" dir="ltr">@(snapshot.Stage ?? "—")</strong><small>آخرین مرحلهٔ در حال اجرا</small></article>
+                <article class="metric"><span>مخزن اجرا</span><strong>@(snapshot.Repository ?? "انتخاب نشده")</strong><small>@settings.Repositories.Count مخزن در فهرست</small></article>
+            </section>
+            <div class="columns">
+                <div class="main-column">
+                    <section class="card"><div class="card-head"><div><span class="eyebrow">۰۱ / اجرا</span><h2>کنترل پایپ‌لاین</h2></div><span class="pill">WORKER</span></div>
+                        <label>مخزن انتخاب‌شده<select @bind="settings.SelectedRepositoryId" disabled="@IsActive">@foreach (var repo in settings.Repositories) { <option value="@repo.Id">@repo.Name — @repo.Provider</option> }</select></label>
+                        <div class="actions"><button class="primary" @onclick="Start" disabled="@IsActive">▶ شروع ایندکسینگ</button><button class="danger" @onclick="Stop" disabled="@(!IsActive || snapshot.Status == "stopping")">■ توقف ورکر</button></div>
+                        <p class="hint">تغییر تنظیمات روی اجرای بعدی اعمال می‌شود. توقف، لغو امن پایپ‌لاین را درخواست می‌کند.</p>
+                    </section>
+                    <section class="card"><div class="card-head"><div><span class="eyebrow">۰۲ / مخزن‌ها</span><h2>مدیریت مخزن‌ها</h2></div><button class="subtle" @onclick="AddRepository">＋ مخزن جدید</button></div>
+                        @foreach (var repo in settings.Repositories)
+                        {
+                            <div class="repository" @key="repo.Id"><div class="repo-title"><strong>@(string.IsNullOrWhiteSpace(repo.Name) ? "مخزن جدید" : repo.Name)</strong><button class="link danger-text" @onclick="() => RemoveRepository(repo)" disabled="@(settings.Repositories.Count == 1)">حذف از فهرست</button></div>
+                                <div class="grid"><label>نام<input @bind="repo.Name" /></label><label>نوع<select @bind="repo.Provider"><option value="git">Git</option><option value="filesystem">File system</option></select></label><label class="wide">آدرس یا مسیر<input dir="ltr" @bind="repo.Location" /></label><label class="wide">Revision اختیاری<input dir="ltr" @bind="repo.Revision" placeholder="branch, tag or commit" /></label></div>
+                            </div>
+                        }
+                    </section>
+                    <section class="card"><div class="card-head"><div><span class="eyebrow">۰۳ / پیکربندی</span><h2>تنظیمات ایندکسینگ</h2></div><button class="primary compact" @onclick="Save">ذخیره تنظیمات</button></div>
+                        <div class="switches"><label><input type="checkbox" @bind="settings.SemanticEnabled" /> ایندکس معنایی</label><label><input type="checkbox" @bind="settings.VectorEnabled" /> بردارسازی</label><label><input type="checkbox" @bind="settings.SeqEnabled" /> ارسال به Seq</label><label><input type="checkbox" @bind="settings.CodeStoreEnabled" /> ذخیره ایندکس</label><label><input type="checkbox" @bind="settings.RepositoryStoreEnabled" /> ذخیره مخزن</label><label><input type="checkbox" @bind="settings.GraphStoreEnabled" /> ذخیره گراف</label><label><input type="checkbox" @bind="settings.VectorStoreEnabled" /> ذخیره بردار</label></div>
+                        <div class="grid settings-grid"><label>مدل عامل معنایی<input dir="ltr" @bind="settings.SemanticModel" /></label><label>آدرس عامل<input dir="ltr" @bind="settings.SemanticEndpoint" /></label><label>مدل embedding<input dir="ltr" @bind="settings.VectorModel" /></label><label>آدرس embedding<input dir="ltr" @bind="settings.VectorEndpoint" /></label><label>تعداد تکرار<input type="number" min="0" max="20" @bind="settings.Iterations" /></label><label>آستانه شباهت<input type="number" min="-1" max="1" step="0.01" @bind="settings.Similarity" /></label><label>تعداد همسایه<input type="number" min="2" max="100" @bind="settings.Neighbors" /></label><label>حداکثر گروه<input type="number" min="1" max="1000" @bind="settings.MaxGroups" /></label><label>ذخیره‌ساز ایندکس<select @bind="settings.CodeStoreProvider"><option value="mongo">MongoDB</option><option value="sqlite">SQLite</option></select></label><label>ذخیره‌ساز گراف<select @bind="settings.GraphStoreProvider"><option value="neo4j">Neo4j</option><option value="sqlite">SQLite</option></select></label><label>ذخیره‌ساز بردار<select @bind="settings.VectorStoreProvider"><option value="qdrant">Qdrant</option><option value="sqlite">SQLite</option></select></label></div>
+                        <p class="hint">آدرس و اطلاعات اتصال پایگاه‌های داده از تنظیمات محلی ورکر خوانده می‌شوند.</p>
+                    </section>
+                </div>
+                <aside class="card activity"><div class="card-head"><div><span class="eyebrow">LIVE / فعالیت</span><h2>رویدادهای اجرا</h2></div><span class="live">● LIVE</span></div><p class="hint">آخرین خروجی‌ها و مراحل پایپ‌لاین</p><div class="logs" dir="ltr">@if (snapshot.Events.Count == 0) { <span class="empty">Waiting for a run…</span> } else { @foreach (var line in snapshot.Events.Reverse()) { <div>@line</div> } }</div></aside>
+            </div>
+        }
+    </main>
+</div>
+
+@code {
+    private DashboardSettings? settings;
+    private WorkerSnapshot snapshot = new("idle", null, null, []);
+    private string? message;
+    private bool IsActive => snapshot.Status is "starting" or "running" or "stopping";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Worker.Changed += OnChanged;
+        snapshot = Worker.Snapshot();
+        try { settings = await Store.LoadAsync(); }
+        catch (Exception exception) { message = exception.Message; }
+    }
+    private void OnChanged() => _ = InvokeAsync(() => { snapshot = Worker.Snapshot(); StateHasChanged(); });
+    private async Task Save() { try { await Store.SaveAsync(settings!); message = "تنظیمات ذخیره شد."; } catch (Exception exception) { message = exception.Message; } }
+    private async Task Start() { try { await Store.SaveAsync(settings!); Worker.Start(settings!); message = "اجرای ورکر آغاز شد."; } catch (Exception exception) { message = exception.Message; } }
+    private async Task Stop() { await Worker.RequestStopAsync(); message = "درخواست توقف ارسال شد."; }
+    private void AddRepository() { var repository = new RepositoryEntry(); settings!.Repositories.Add(repository); settings.SelectedRepositoryId = repository.Id; }
+    private void RemoveRepository(RepositoryEntry repository) { settings!.Repositories.Remove(repository); if (settings.SelectedRepositoryId == repository.Id) settings.SelectedRepositoryId = settings.Repositories[0].Id; }
+    private static string StatusText(string status) => status switch { "starting" => "در حال شروع", "running" => "در حال اجرا", "stopping" => "در حال توقف", "completed" => "تکمیل شد", "failed" => "خطا", "cancelled" => "متوقف شد", _ => "آماده" };
+    public void Dispose() => Worker.Changed -= OnChanged;
+}

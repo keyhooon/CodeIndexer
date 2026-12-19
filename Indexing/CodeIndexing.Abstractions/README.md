@@ -5,6 +5,7 @@ Indexing contract of the indexing module. This project is what downstream consum
 ## Responsibility
 
 - `ICodeIndexer.IndexAsync` accepts a `RepositoryLocation` and returns a `CodeIndex` from `CodeIndexer.Domain`.
+- `ISemanticCodeIndexer.IndexAsync` takes a repository location and syntax index and produces a separate `SemanticIndex`; `CodeIndexing.Agent` supplies the agent implementation.
 - The contract keeps two implementation decisions out of the consumer: which repository provider supplies the files, and which analyzer turns them into entities and relationships.
 - Because the result is the central domain model, consumers can project it into a graph with `CodeGraphProjector`, vectorize it through `ICodeVectorizer`, or store it as is.
 

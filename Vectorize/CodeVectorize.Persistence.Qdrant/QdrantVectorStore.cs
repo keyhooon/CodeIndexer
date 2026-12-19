@@ -184,7 +184,8 @@ public sealed class QdrantVectorStore : IVectorStore, ISemanticVectorSearch, IDi
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<SemanticVectorMatch>> SearchAsync(string indexId, string model,
-        IReadOnlyList<float> query, int limit, CancellationToken cancellationToken = default)
+        IReadOnlyList<float> query, int limit, DateTimeOffset? expectedCreatedAtUtc = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(indexId);
         ArgumentException.ThrowIfNullOrWhiteSpace(model);
@@ -197,6 +198,8 @@ public sealed class QdrantVectorStore : IVectorStore, ISemanticVectorSearch, IDi
             return [];
         if (!string.Equals(metadata.Model, model, StringComparison.Ordinal) || metadata.Dimensions != query.Count)
             throw new InvalidOperationException("Query model and dimensions must match the active vector set.");
+        if (expectedCreatedAtUtc is not null && metadata.CreatedAtUtc != expectedCreatedAtUtc)
+            throw new InvalidOperationException("The graph and semantic vector set come from different index versions.");
         var filter = new Filter();
         filter.Must.Add(MatchKeyword("indexId", indexId));
         filter.Must.Add(MatchKeyword("version", metadata.ActiveVersion));
