@@ -122,14 +122,7 @@ public sealed class AgentSemanticCodeIndexer(IRepositoryProvider repositories, I
 
     private static AgentOutput Parse(string text, string path)
     {
-        var candidate = text.Trim();
-        if (candidate.StartsWith("```", StringComparison.Ordinal))
-        {
-            var start = candidate.IndexOf('\n');
-            var end = candidate.LastIndexOf("```", StringComparison.Ordinal);
-            if (start >= 0 && end > start)
-                candidate = candidate[(start + 1)..end].Trim();
-        }
+        var candidate = ExtractJsonObject(text);
         try
         {
             var output = JsonSerializer.Deserialize<AgentOutput>(candidate, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
@@ -141,6 +134,36 @@ public sealed class AgentSemanticCodeIndexer(IRepositoryProvider repositories, I
         {
             throw new InvalidDataException($"The semantic agent returned invalid JSON for '{path}'.", exception);
         }
+    }
+
+    // Models may wrap the JSON in a sentence or a Markdown code fence. Locate the first complete JSON object
+    // instead of requiring the response to be only JSON; the deserializer still validates its shape.
+    private static string ExtractJsonObject(string text)
+    {
+        var start = text.IndexOf('{');
+        while (start >= 0)
+        {
+            var depth = 0;
+            var inString = false;
+            var escaped = false;
+            for (var index = start; index < text.Length; index++)
+            {
+                var character = text[index];
+                if (inString)
+                {
+                    if (escaped) escaped = false;
+                    else if (character == '\\') escaped = true;
+                    else if (character == '"') inString = false;
+                    continue;
+                }
+                if (character == '"') inString = true;
+                else if (character == '{') depth++;
+                else if (character == '}' && --depth == 0)
+                    return text[start..(index + 1)];
+            }
+            start = text.IndexOf('{', start + 1);
+        }
+        return text.Trim();
     }
 
     private static void AddFile(AgentOutput output, CodeFile file, string model, List<SemanticFile> files,

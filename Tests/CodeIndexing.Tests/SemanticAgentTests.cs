@@ -53,6 +53,19 @@ public sealed class SemanticAgentTests
     }
 
     [Fact]
+    public async Task AgentAcceptsJsonWrappedInProseAndCodeFence()
+    {
+        using var workspace = new IndexingWorkspace();
+        File.Delete(Path.Combine(workspace.RepositoryPath, "Broken.cs"));
+        var location = new RepositoryLocation(workspace.RepositoryPath);
+        var syntax = await workspace.FileSystemIndexer().IndexAsync(location);
+        var source = syntax.EnumerateEntities().First();
+        using var client = new TestChatClient(source.Id, wrapJson: true);
+        var semantic = await CreateIndexer(client).IndexAsync(location, syntax);
+        Assert.Single(semantic.EnumerateEntities());
+    }
+
+    [Fact]
     public async Task AgentRejectsSourceChangesDuringAnalysis()
     {
         using var workspace = new IndexingWorkspace();
@@ -119,7 +132,7 @@ public sealed class SemanticAgentTests
     }
 
     private sealed class TestChatClient(string sourceId, Action? afterRead = null, string? secondSourceId = null,
-        string? previousId = null) : IChatClient
+        string? previousId = null, bool wrapJson = false) : IChatClient
     {
         private int _calls;
         public bool SourceToolCalled { get; private set; }
@@ -151,6 +164,8 @@ public sealed class SemanticAgentTests
                 relationships = _calls > 2 && previousId is not null ? new[] { new { sourceId = "one", targetId = previousId, kind = "uses" } } : [],
                 groups = new[] { new { id = "group", name = "Work", description = "Work flow", entityIds = _calls > 2 && previousId is not null ? new[] { "one", previousId } : new[] { "one" } } }
             });
+            if (wrapJson)
+                result = "Based on my analysis, here is the structured output:\n\n```json\n" + result + "\n```";
             return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, result)));
         }
 

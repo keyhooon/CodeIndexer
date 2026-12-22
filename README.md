@@ -2,6 +2,8 @@
 
 `CodeIndexer` indexes a code repository and exposes the result as a domain model plus semantic vectors, so other projects can consume repository data without owning the extraction logic. The solution is organized by module: `Core`, `Repository`, `Indexing`, `Graph`, `Vectorize` and `Host`. Each module owns its domain, its contracts and its own persistence database, and the core domain knows nothing about graphs or vectors.
 
+For an end-to-end walkthrough of the pipeline (in Persian), see [docs/OVERVIEW.fa.md](docs/OVERVIEW.fa.md).
+
 ## Solution layout
 
 **Core**
