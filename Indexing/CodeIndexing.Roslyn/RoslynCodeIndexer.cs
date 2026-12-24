@@ -1,8 +1,9 @@
 // Composition of a repository provider and the Roslyn analyzer into the indexing contract.
 
 using CodeAnalysis;
+using CodeIndexer.Domain.Abstractions;
+using CodeIndexer.Syntax.Domain;
 using CodeIndexing.Abstractions;
-using CodeIndexer.Domain;
 using CodeRepository.Abstractions;
 using Microsoft.Extensions.Logging;
 

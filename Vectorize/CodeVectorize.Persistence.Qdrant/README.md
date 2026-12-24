@@ -6,7 +6,7 @@ Qdrant implementation of the vectorization module persistence contract. It store
 
 - Implements `IVectorStore` from `CodeVectorize.Persistence.Abstractions` against the vectorization domain.
 - Owns the Qdrant collection layout, point IDs, payload fields and logical replacement behavior.
-- Registers itself with [`ServiceCollectionExtensions.AddQdrantVectorStore()`](ServiceCollectionExtensions.cs).
+- Registers itself with the fluent `AddQdrant` extension on `IVectorStoreBuilder` (low-level [`ServiceCollectionExtensions.AddQdrantVectorStore()`](ServiceCollectionExtensions.cs)).
 
 ## Storage model
 

@@ -12,8 +12,8 @@ Indexing contract of the indexing module. This project is what downstream consum
 ## Usage
 
 ```csharp
-services.AddGitRepositoryProvider();
-services.AddRoslynCodeIndexing();
+services.AddRepository(configuration).AddGit(configuration);
+services.AddIndexing(configuration).AddRoslyn(configuration);
 
 var index = await indexer.IndexAsync(new RepositoryLocation("/path/to/repo"), cancellationToken);
 ```

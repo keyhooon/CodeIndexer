@@ -2,7 +2,8 @@
 
 `CodeIndexer` indexes a code repository and exposes the result as a domain model plus semantic vectors, so other projects can consume repository data without owning the extraction logic. The solution is organized by module: `Core`, `Repository`, `Indexing`, `Graph`, `Vectorize` and `Host`. Each module owns its domain, its contracts and its own persistence database, and the core domain knows nothing about graphs or vectors.
 
-For an end-to-end walkthrough of the pipeline (in Persian), see [docs/OVERVIEW.fa.md](docs/OVERVIEW.fa.md).
+For an end-to-end walkthrough of the pipeline, see [docs/OVERVIEW.md](docs/OVERVIEW.md) (English) or
+[docs/OVERVIEW.fa.md](docs/OVERVIEW.fa.md) (Persian).
 
 ## Solution layout
 
@@ -47,6 +48,13 @@ For an end-to-end walkthrough of the pipeline (in Persian), see [docs/OVERVIEW.f
 
 - `CodeIndexer.Worker` is the background worker host: dependency injection, logging, the options pattern, the indexing pipeline, graph projection, optional vectorization, and each module's optional persistence.
 
+**Blocks**
+
+- `CodeIndexer.Blocks.Abstractions` defines the block layer: `IWorkBlock`/`IWorkBlock<TInput, TOutput>`, the shared `BlockContext` and the per-module facade interfaces (`IRepositoryBlock`, `IIndexingBlock`, `IGraphBlock`, `IVectorizeBlock`).
+- `CodeRepository.Blocks`, `CodeIndexing.Blocks`, `CodeGraph.Blocks` and `CodeVectorize.Blocks` implement those facades over the existing modules. They are an optional layer above the modules: the dependency points one way, from blocks to modules, and no existing module references a block project. The worker host is the composition root that arranges them.
+- Registration stays fluent: `services.AddBlocks(configuration).AddRepository().AddIndexing().AddGraph().AddVectorize()`, with each module's own services registered separately.
+- `BlockPipeline` chains the facades over one `BlockContext`. The worker host composes them in `Host/CodeIndexer.Worker/BlockIndexWorker.cs` when `Worker:Mode` is `blocks`.
+
 ## Usage
 
 Each project documents its own responsibility, configuration and extension points:
@@ -76,34 +84,41 @@ Each project documents its own responsibility, configuration and extension point
 - [`CodeVectorize.Persistence.Sqlite`](Vectorize/CodeVectorize.Persistence.Sqlite/README.md) - vector SQLite store.
 - [`CodeVectorize.Persistence.Qdrant`](Vectorize/CodeVectorize.Persistence.Qdrant/README.md) - Qdrant vector store.
 - [`CodeIndexer.Worker`](Host/CodeIndexer.Worker/README.md) - background worker host.
+- [`CodeIndexer.Blocks.Abstractions`](Core/CodeIndexer.Blocks.Abstractions/README.md) - block layer contracts and facades.
+- [`CodeRepository.Blocks`](Repository/CodeRepository.Blocks/README.md) - repository module block.
+- [`CodeIndexing.Blocks`](Indexing/CodeIndexing.Blocks/README.md) - indexing module block.
+- [`CodeGraph.Blocks`](Graph/CodeGraph.Blocks/README.md) - graph module block.
+- [`CodeVectorize.Blocks`](Vectorize/CodeVectorize.Blocks/README.md) - vectorization module block.
 
 Register the pieces a host needs:
 
 ```csharp
 using CodeGraph.Domain;
+using CodeGraph.Persistence.Abstractions;
 using CodeGraph.Persistence.Sqlite;
-using CodeIndexing.Roslyn;
 using CodeIndexer.Persistence.Abstractions;
 using CodeIndexer.Persistence.Mongo;
+using CodeIndexing.Abstractions;
+using CodeIndexing.Roslyn;
 using CodeRepository.Abstractions;
 using CodeRepository.Git;
+using CodeRepository.Persistence.Abstractions;
 using CodeRepository.Persistence.Sqlite;
+using CodeVectorize.Abstractions;
+using CodeVectorize.Persistence.Abstractions;
+using CodeVectorize.Persistence.Sqlite;
 using CodeVectorize.Semantic;
 
-services.Configure<RepositoryOptions>(configuration.GetSection(RepositoryOptions.SectionName));
-services.Configure<CodeVectorizeOptions>(configuration.GetSection(CodeVectorizeOptions.SectionName));
-services.Configure<CodeIndexStoreOptions>(configuration.GetSection(CodeIndexStoreOptions.SectionName));
-services.Configure<RepositoryStoreOptions>(configuration.GetSection(RepositoryStoreOptions.SectionName));
-services.Configure<GraphStoreOptions>(configuration.GetSection(GraphStoreOptions.SectionName));
-services.Configure<VectorStoreOptions>(configuration.GetSection(VectorStoreOptions.SectionName));
-services.AddGitRepositoryProvider();
-services.AddRoslynCodeIndexing();
-services.AddSemanticCodeVectorizer(); // requires an ITextEmbeddingGenerationService registration
-services.AddMongoCodeIndexStore();    // optional: core module database
-services.AddSqliteRepositoryStore();  // optional: repository module database
-services.AddSqliteGraphStore();       // optional: graph module database
-services.AddSqliteVectorStore();      // optional: vector module database
-services.AddQdrantVectorStore();      // optional: Qdrant vector database
+// Add the abstraction first, then select the concrete type fluently.
+services.AddRepository(configuration).AddGit(configuration);
+services.AddIndexing(configuration).AddRoslyn(configuration);
+services.AddCodeVectorizer(configuration).AddSemantic(configuration); // requires an ITextEmbeddingGenerationService registration
+services.AddCodeIndexStore(configuration).AddMongo(configuration);    // optional: core module database
+services.AddRepositoryStore(configuration).AddSqlite(configuration);  // optional: repository module database
+services.AddGraph(configuration).AddSqlite(configuration);            // optional: graph module database
+services.AddVectorize(configuration).AddSqlite(configuration);        // optional: SQLite vector store
+// or
+services.AddVectorize(configuration).AddQdrant(configuration);        // optional: Qdrant vector store
 
 var index = await indexer.IndexAsync(new RepositoryLocation("/path/to/repo"), cancellationToken);
 var graph = CodeGraphProjector.ToGraph(index);
@@ -115,7 +130,7 @@ await provider.GetRequiredService<IGraphStore>().SaveGraphAsync(indexId, graph, 
 await provider.GetRequiredService<IVectorStore>().SaveVectorsAsync(indexId, vectors, cancellationToken);
 ```
 
-Choose `Repository:Provider` between `filesystem` and `git`. When `CodeVectorize:Enabled` is `true`, the worker resolves `ICodeVectorizer`, so the host must register an `ITextEmbeddingGenerationService` (for example from a Semantic Kernel connector) before calling `AddSemanticCodeVectorizer()`.
+Choose `Repository:Provider` between `filesystem` and `git`. When `CodeVectorize:Enabled` is `true`, the worker resolves `ICodeVectorizer`, so the host must register an `ITextEmbeddingGenerationService` (for example from a Semantic Kernel connector) before calling `AddCodeVectorizer(configuration).AddSemantic(configuration)`.
 
 Each module has its own persistence section: `Persistence:CodeIndex` (MongoDB by default), `Persistence:Repository`, `Persistence:Graph` and `Persistence:Vectorize` (SQLite or Qdrant). A store is registered and resolved only when its own section sets `Enabled` to `true`, so a run that only needs in-memory results never creates a database file or opens a connection.
 

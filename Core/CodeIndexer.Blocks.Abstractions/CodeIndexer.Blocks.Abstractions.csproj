@@ -1,0 +1,23 @@
+<!--
+  Block layer abstraction.
+  Defines the unit-of-work block contracts and the per-module facades that sit above the existing module
+  projects. Existing modules never reference this project; the dependency points one way, from blocks to modules.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CodeIndexer.Semantic.Domain\CodeIndexer.Semantic.Domain.csproj" />
+    <ProjectReference Include="..\CodeIndexer.Syntax.Domain\CodeIndexer.Syntax.Domain.csproj" />
+    <ProjectReference Include="..\..\Repository\CodeRepository.Abstractions\CodeRepository.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Repository\CodeRepository.Domain\CodeRepository.Domain.csproj" />
+    <ProjectReference Include="..\..\Graph\CodeGraph.Domain\CodeGraph.Domain.csproj" />
+    <ProjectReference Include="..\..\Vectorize\CodeVectorize.Domain\CodeVectorize.Domain.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="9.0.0" />
+  </ItemGroup>
+</Project>

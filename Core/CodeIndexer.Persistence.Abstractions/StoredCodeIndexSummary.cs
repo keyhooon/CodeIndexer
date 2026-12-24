@@ -1,6 +1,6 @@
 // Lightweight description of a stored code index.
 
-using CodeIndexer.Domain;
+using CodeIndexer.Domain.Abstractions;
 
 namespace CodeIndexer.Persistence.Abstractions;
 

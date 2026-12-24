@@ -1,9 +1,11 @@
 // Graph domain model for a node of the projected code graph.
 
+using CodeIndexer.Syntax.Domain;
+
 namespace CodeGraph.Domain;
 
 /// <summary>
-/// Node of the projected graph, one per <see cref="CodeIndexer.Domain.CodeEntity"/> of an index.
+/// Node of the projected graph, one per <see cref="CodeEntity"/> of an index.
 /// </summary>
 /// <param name="Id">Identity of the originating entity.</param>
 /// <param name="Kind">Entity kind, serialized as text so the graph stays provider independent.</param>

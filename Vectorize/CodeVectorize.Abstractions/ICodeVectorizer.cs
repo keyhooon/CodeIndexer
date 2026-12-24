@@ -1,6 +1,6 @@
 // Contract for producing embeddings for indexed code entities.
 
-using CodeIndexer.Domain;
+using CodeIndexer.Syntax.Domain;
 using CodeVectorize.Domain;
 
 namespace CodeVectorize.Abstractions;

@@ -1,9 +1,11 @@
 // Graph domain model for an edge of the projected code graph.
 
+using CodeIndexer.Syntax.Domain;
+
 namespace CodeGraph.Domain;
 
 /// <summary>
-/// Edge of the projected graph, one per <see cref="CodeIndexer.Domain.CodeRelationship"/>.
+/// Edge of the projected graph, one per <see cref="CodeRelationship"/>.
 /// Edges whose target could not be resolved are kept, with <see cref="IsResolved"/> set to <see langword="false"/>,
 /// so consumers can decide whether to drop, display or resolve them later.
 /// </summary>

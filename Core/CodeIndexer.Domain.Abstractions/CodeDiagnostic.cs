@@ -1,6 +1,6 @@
 // Domain model for a parser or compiler diagnostic reported against a repository file.
 
-namespace CodeIndexer.Domain;
+namespace CodeIndexer.Domain.Abstractions;
 
 /// <summary>
 /// A diagnostic produced while analyzing a file, for example a Roslyn syntax error.

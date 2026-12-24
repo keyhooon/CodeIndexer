@@ -16,9 +16,11 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\CodeVectorize.Abstractions\CodeVectorize.Abstractions.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="9.0.0" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="9.0.0" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.0" />
     <PackageReference Include="Microsoft.Extensions.Options" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="9.0.0" />
     <PackageReference Include="Microsoft.SemanticKernel.Abstractions" Version="1.16.0" />
   </ItemGroup>
 </Project>

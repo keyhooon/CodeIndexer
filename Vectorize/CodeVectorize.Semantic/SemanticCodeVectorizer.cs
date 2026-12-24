@@ -2,7 +2,7 @@
 // Builds a deterministic text document per entity and sends it to the injected embedding service in batches.
 
 using System.Text;
-using CodeIndexer.Domain;
+using CodeIndexer.Syntax.Domain;
 using CodeVectorize.Abstractions;
 using CodeVectorize.Domain;
 using Microsoft.Extensions.Logging;

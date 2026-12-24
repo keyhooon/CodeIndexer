@@ -6,7 +6,7 @@ SQLite implementation of the core module persistence contract, available as an a
 
 - Implements `ICodeIndexStore` from `CodeIndexer.Persistence.Abstractions` against the core domain.
 - Owns the schema in [`SqliteSchema.cs`](SqliteSchema.cs): one table per repository, index, file, entity, relationship and diagnostic.
-- Registers itself with [`ServiceCollectionExtensions.AddSqliteCodeIndexStore()`](ServiceCollectionExtensions.cs).
+- Registers itself with the fluent `AddSqlite` extension on `ICodeIndexStoreBuilder` (low-level [`ServiceCollectionExtensions.AddSqliteCodeIndexStore()`](ServiceCollectionExtensions.cs)).
 
 ## Storage model
 

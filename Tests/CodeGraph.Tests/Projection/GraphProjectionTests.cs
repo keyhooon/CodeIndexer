@@ -1,10 +1,10 @@
 using CodeGraph.Domain;
-using CodeIndexer.Domain;
 using CodeIndexing.Tests.Support;
 using CodeRepository.Abstractions;
 using Xunit;
 using CodeGraph.Tests.Support;
 using CodeIndexer.Persistence.Abstractions;
+using CodeIndexer.Syntax.Domain;
 
 namespace CodeGraph.Tests.Projection;
 

@@ -13,5 +13,8 @@
   <ItemGroup>
     <ProjectReference Include="..\CodeIndexer.Syntax.Domain\CodeIndexer.Syntax.Domain.csproj" />
     <ProjectReference Include="..\CodeIndexer.Semantic.Domain\CodeIndexer.Semantic.Domain.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="9.0.0" />
   </ItemGroup>
 </Project>

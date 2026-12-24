@@ -1,6 +1,8 @@
 // Domain model for a single file that was inspected during indexing.
 
-namespace CodeIndexer.Domain;
+using CodeIndexer.Domain.Abstractions;
+
+namespace CodeIndexer.Syntax.Domain;
 
 /// <summary>
 /// Result of analyzing one repository file. Files that no analyzer supports are still reported,

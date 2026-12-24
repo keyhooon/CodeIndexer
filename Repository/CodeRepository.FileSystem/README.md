@@ -13,7 +13,7 @@ File system implementation of the repository contract. It indexes whatever a dir
 ## Registration
 
 ```csharp
-services.AddFileSystemRepositoryProvider();
+services.AddRepository(configuration).AddFileSystem(configuration);
 ```
 
 ## Notes

@@ -14,5 +14,7 @@
     <ProjectReference Include="..\..\Core\CodeIndexer.Syntax.Domain\CodeIndexer.Syntax.Domain.csproj" />
     <ProjectReference Include="..\..\Core\CodeIndexer.Semantic.Domain\CodeIndexer.Semantic.Domain.csproj" />
     <ProjectReference Include="..\..\Repository\CodeRepository.Abstractions\CodeRepository.Abstractions.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="9.0.0" />
   </ItemGroup>
 </Project>

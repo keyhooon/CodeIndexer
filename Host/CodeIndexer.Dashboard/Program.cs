@@ -13,4 +13,7 @@ app.UseAntiforgery();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 app.Run();
 
-public partial class Program;
+namespace CodeIndexer.Dashboard
+{
+    public partial class Program;
+}

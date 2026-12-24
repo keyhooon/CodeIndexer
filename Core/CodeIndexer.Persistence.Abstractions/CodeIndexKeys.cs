@@ -2,7 +2,7 @@
 
 using System.Security.Cryptography;
 using System.Text;
-using CodeIndexer.Domain;
+using CodeIndexer.Domain.Abstractions;
 
 namespace CodeIndexer.Persistence.Abstractions;
 

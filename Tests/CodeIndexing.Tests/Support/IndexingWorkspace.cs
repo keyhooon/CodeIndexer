@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using CodeAnalysis;
-using CodeIndexer.Domain;
 using CodeIndexer.Persistence.Abstractions;
 using CodeIndexer.Persistence.Sqlite;
+using CodeIndexer.Syntax.Domain;
 using CodeIndexing.Roslyn;
 using CodeRepository.Abstractions;
 using CodeRepository.FileSystem;

@@ -5,7 +5,7 @@
 using System.Globalization;
 using CodeGraph.Domain;
 using CodeGraph.Persistence.Abstractions;
-using CodeIndexer.Domain;
+using CodeIndexer.Domain.Abstractions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;

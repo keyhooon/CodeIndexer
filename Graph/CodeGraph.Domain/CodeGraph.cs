@@ -1,11 +1,12 @@
 // Graph domain model for a complete projection of a code index.
 
-using CodeIndexer.Domain;
+using CodeIndexer.Domain.Abstractions;
+using CodeIndexer.Syntax.Domain;
 
 namespace CodeGraph.Domain;
 
 /// <summary>
-/// Graph projection of a <see cref="CodeIndexer.Domain.CodeIndex"/>, ready to be loaded into a graph store.
+/// Graph projection of a <see cref="CodeIndex"/>, ready to be loaded into a graph store.
 /// The graph module owns this model; the central domain only describes the code that is projected.
 /// </summary>
 /// <param name="Repository">Repository the projected index was produced from.</param>

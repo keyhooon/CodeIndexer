@@ -1,10 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using CodeIndexer.Domain;
+using CodeIndexer.Domain.Abstractions;
 using CodeIndexer.Persistence.Abstractions;
 using CodeIndexer.Persistence.Mongo;
 using CodeIndexer.Persistence.Sqlite;
 using CodeIndexer.Semantic.Domain;
+using CodeIndexer.Syntax.Domain;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;

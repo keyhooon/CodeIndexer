@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using CodeGraph.Domain;
+using CodeIndexer.Syntax.Domain;
 using CodeIndexing.Agent;
 using CodeIndexing.Tests.Support;
 using CodeRepository.Abstractions;
@@ -122,7 +123,7 @@ public sealed class SemanticAgentTests
     private sealed class TestContextSearch : ISemanticContextSearch
     {
         public bool Called { get; private set; }
-        public Task<string> SearchAsync(CodeIndexer.Domain.CodeIndex syntaxIndex, string sourceContentFingerprint,
+        public Task<string> SearchAsync(CodeIndex syntaxIndex, string sourceContentFingerprint,
             string query, CancellationToken cancellationToken)
         {
             Called = true;

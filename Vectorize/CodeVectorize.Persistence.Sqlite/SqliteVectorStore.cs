@@ -4,7 +4,7 @@
 
 using System.Globalization;
 using System.Runtime.InteropServices;
-using CodeIndexer.Domain;
+using CodeIndexer.Domain.Abstractions;
 using CodeVectorize.Domain;
 using CodeVectorize.Persistence.Abstractions;
 using Microsoft.Data.Sqlite;

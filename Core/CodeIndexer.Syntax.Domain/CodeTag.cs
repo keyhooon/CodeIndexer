@@ -2,7 +2,7 @@
 
 using System.Text.Json.Nodes;
 
-namespace CodeIndexer.Domain;
+namespace CodeIndexer.Syntax.Domain;
 
 /// <summary>
 /// Arbitrary structured metadata attached to a <see cref="CodeEntity"/>. The tag is a JSON object so producers can

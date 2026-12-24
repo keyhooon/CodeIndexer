@@ -6,7 +6,7 @@ using System.Globalization;
 using System.Text;
 using CodeGraph.Domain;
 using CodeGraph.Persistence.Abstractions;
-using CodeIndexer.Domain;
+using CodeIndexer.Domain.Abstractions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Neo4j.Driver;

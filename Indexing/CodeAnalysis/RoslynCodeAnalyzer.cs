@@ -3,7 +3,8 @@
 // restore state. Declarations, structural relationships and syntax diagnostics are emitted into the domain model.
 
 using System.Text;
-using CodeIndexer.Domain;
+using CodeIndexer.Domain.Abstractions;
+using CodeIndexer.Syntax.Domain;
 using CodeRepository.Domain;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;

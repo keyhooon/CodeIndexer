@@ -1,6 +1,6 @@
 using CodeGraph.Persistence.Abstractions;
-using CodeIndexer.Domain;
 using CodeIndexer.Persistence.Abstractions;
+using CodeIndexer.Syntax.Domain;
 using CodeRepository.Abstractions;
 using CodeRepository.Persistence.Abstractions;
 using CodeVectorize.Abstractions;

@@ -1,6 +1,8 @@
 // Domain model for the complete result of one indexing run.
 
-namespace CodeIndexer.Domain;
+using CodeIndexer.Domain.Abstractions;
+
+namespace CodeIndexer.Syntax.Domain;
 
 /// <summary>
 /// Complete result of indexing a repository: the repository identity, the inspected files and the

@@ -15,8 +15,7 @@ Every implementation of `ICodeVectorizer` embeds the same set of entities. Shari
 ## Usage
 
 ```csharp
-services.Configure<CodeVectorizeOptions>(configuration.GetSection(CodeVectorizeOptions.SectionName));
-services.AddSemanticCodeVectorizer();
+services.AddCodeVectorizer(configuration).AddSemantic(configuration);
 
 var result = await vectorizer.VectorizeAsync(index, cancellationToken);
 var vectors = result.Vectors; // CodeVector from CodeVectorize.Domain

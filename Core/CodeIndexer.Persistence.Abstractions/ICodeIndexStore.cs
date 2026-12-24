@@ -1,6 +1,6 @@
 // Contract for persisting and reloading code indexes.
 
-using CodeIndexer.Domain;
+using CodeIndexer.Syntax.Domain;
 
 namespace CodeIndexer.Persistence.Abstractions;
 

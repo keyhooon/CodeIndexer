@@ -1,5 +1,5 @@
-using CodeIndexer.Domain;
 using CodeIndexer.Semantic.Domain;
+using CodeIndexer.Syntax.Domain;
 using CodeRepository.Abstractions;
 using CodeVectorize.Domain;
 

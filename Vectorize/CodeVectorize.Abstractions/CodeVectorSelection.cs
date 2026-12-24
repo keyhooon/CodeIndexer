@@ -1,6 +1,6 @@
 // Shared entity selection used by every vectorization implementation.
 
-using CodeIndexer.Domain;
+using CodeIndexer.Syntax.Domain;
 
 namespace CodeVectorize.Abstractions;
 

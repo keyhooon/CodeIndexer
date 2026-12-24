@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using CodeIndexer.Domain;
+using CodeIndexer.Domain.Abstractions;
 using CodeIndexer.Semantic.Domain;
 using Xunit;
 

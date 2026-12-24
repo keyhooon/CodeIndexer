@@ -23,9 +23,12 @@ using CodeVectorize.Persistence.Abstractions;
 using CodeVectorize.Persistence.Qdrant;
 using CodeVectorize.Persistence.Sqlite;
 using CodeVectorize.Semantic;
-using Microsoft.Extensions.AI;
-using OllamaSharp;
 using CodeIndexer.Pipeline;
+using CodeIndexer.Blocks.Abstractions;
+using CodeRepository.Blocks;
+using CodeIndexing.Blocks;
+using CodeGraph.Blocks;
+using CodeVectorize.Blocks;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
@@ -60,30 +63,23 @@ if (seqEnabled)
             }));
 }
 
-// Options are bound once so both the container and the selection logic below read the same values.
-builder.Services.Configure<RepositoryOptions>(builder.Configuration.GetSection(RepositoryOptions.SectionName));
-builder.Services.Configure<CodeVectorizeOptions>(builder.Configuration.GetSection(CodeVectorizeOptions.SectionName));
-builder.Services.Configure<SemanticAgentOptions>(builder.Configuration.GetSection(SemanticAgentOptions.SectionName));
+// Each module's abstraction entry point binds its own shared options, so the container and the selection logic
+// below read the same values. The host-specific pipeline options are bound directly.
 builder.Services.Configure<IndexPipelineOptions>(builder.Configuration.GetSection(IndexPipelineOptions.SectionName));
-builder.Services.Configure<CodeIndexStoreOptions>(
-    builder.Configuration.GetSection(CodeIndexStoreOptions.SectionName));
-builder.Services.Configure<RepositoryStoreOptions>(
-    builder.Configuration.GetSection(RepositoryStoreOptions.SectionName));
-builder.Services.Configure<GraphStoreOptions>(builder.Configuration.GetSection(GraphStoreOptions.SectionName));
-builder.Services.Configure<VectorStoreOptions>(builder.Configuration.GetSection(VectorStoreOptions.SectionName));
 
 var repositoryOptions = builder.Configuration.GetSection(RepositoryOptions.SectionName).Get<RepositoryOptions>()
     ?? new RepositoryOptions();
 
 // The provider is chosen from configuration instead of registering every implementation, which keeps
 // IRepositoryProvider unambiguous and gives a clear error for unsupported names.
+var repositoryBuilder = builder.Services.AddRepository(builder.Configuration);
 switch (repositoryOptions.Provider.ToLowerInvariant())
 {
     case RepositoryProviders.Git:
-        builder.Services.AddGitRepositoryProvider();
+        repositoryBuilder.AddGit(builder.Configuration);
         break;
     case RepositoryProviders.FileSystem:
-        builder.Services.AddFileSystemRepositoryProvider();
+        repositoryBuilder.AddFileSystem(builder.Configuration);
         break;
     default:
         throw new InvalidOperationException(
@@ -91,16 +87,15 @@ switch (repositoryOptions.Provider.ToLowerInvariant())
             $"'{RepositoryProviders.FileSystem}' and '{RepositoryProviders.Git}'.");
 }
 
-builder.Services.AddRoslynCodeIndexing();
+builder.Services.AddIndexing(builder.Configuration).AddRoslyn(builder.Configuration);
 
 var semanticAgentOptions = builder.Configuration.GetSection(SemanticAgentOptions.SectionName).Get<SemanticAgentOptions>()
     ?? new SemanticAgentOptions();
+var semanticIndexingBuilder = builder.Services.AddSemanticIndexing(builder.Configuration);
 if (semanticAgentOptions.Enabled)
 {
-    builder.Services.AddSingleton<IChatClient>(_ => new OllamaApiClient(new Uri(semanticAgentOptions.Endpoint), semanticAgentOptions.Model));
+    semanticIndexingBuilder.AddAgent(builder.Configuration);
     builder.Services.AddSingleton<ISemanticContextSearch, StoredSemanticContextSearch>();
-    builder.Services.AddSingleton<ISemanticCodeIndexer, AgentSemanticCodeIndexer>();
-    builder.Services.AddSingleton<ISemanticGroupRefiner, SemanticGroupRefiner>();
 }
 
 var vectorizeOptions = builder.Configuration.GetSection(CodeVectorizeOptions.SectionName).Get<CodeVectorizeOptions>()
@@ -108,10 +103,10 @@ var vectorizeOptions = builder.Configuration.GetSection(CodeVectorizeOptions.Sec
 
 // Vectorization stays out of the container unless it is enabled, because the Semantic vectorizer requires
 // an embedding service that only a configured host can supply.
+var semanticVectorizerBuilder = builder.Services.AddSemanticVectorizer(builder.Configuration);
 if (vectorizeOptions.Enabled)
 {
-    builder.Services.AddSingleton(new HttpClient { Timeout = TimeSpan.FromMinutes(5) });
-    builder.Services.AddSingleton<ISemanticVectorizer, OllamaSemanticVectorizer>();
+    semanticVectorizerBuilder.AddOllama(builder.Configuration);
     builder.Services.AddSingleton<SemanticGraphSearch>();
 }
 
@@ -119,17 +114,16 @@ if (vectorizeOptions.Enabled)
 // enables it, so a run that only needs in-memory results never creates a database file or opens a connection.
 var codeIndexStoreOptions = builder.Configuration.GetSection(CodeIndexStoreOptions.SectionName)
     .Get<CodeIndexStoreOptions>() ?? new CodeIndexStoreOptions();
+var codeIndexStoreBuilder = builder.Services.AddCodeIndexStore(builder.Configuration);
 if (codeIndexStoreOptions.Enabled)
 {
     switch (codeIndexStoreOptions.Provider.ToLowerInvariant())
     {
         case CodeIndexStoreProviders.Mongo:
-            builder.Services.AddMongoCodeIndexStore();
-            builder.Services.AddMongoSemanticIndexStore();
+            codeIndexStoreBuilder.AddMongo(builder.Configuration);
             break;
         case CodeIndexStoreProviders.Sqlite:
-            builder.Services.AddSqliteCodeIndexStore();
-            builder.Services.AddSqliteSemanticIndexStore();
+            codeIndexStoreBuilder.AddSqlite(builder.Configuration);
             break;
         default:
             throw new InvalidOperationException(
@@ -140,12 +134,13 @@ if (codeIndexStoreOptions.Enabled)
 
 var repositoryStoreOptions = builder.Configuration.GetSection(RepositoryStoreOptions.SectionName)
     .Get<RepositoryStoreOptions>() ?? new RepositoryStoreOptions();
+var repositoryStoreBuilder = builder.Services.AddRepositoryStore(builder.Configuration);
 if (repositoryStoreOptions.Enabled)
 {
     switch (repositoryStoreOptions.Provider.ToLowerInvariant())
     {
         case RepositoryStoreProviders.Sqlite:
-            builder.Services.AddSqliteRepositoryStore();
+            repositoryStoreBuilder.AddSqlite(builder.Configuration);
             break;
         default:
             throw new InvalidOperationException(
@@ -156,15 +151,16 @@ if (repositoryStoreOptions.Enabled)
 
 var graphStoreOptions = builder.Configuration.GetSection(GraphStoreOptions.SectionName)
     .Get<GraphStoreOptions>() ?? new GraphStoreOptions();
+var graphStoreBuilder = builder.Services.AddGraph(builder.Configuration);
 if (graphStoreOptions.Enabled)
 {
     switch (graphStoreOptions.Provider.ToLowerInvariant())
     {
         case GraphStoreProviders.Sqlite:
-            builder.Services.AddSqliteGraphStore();
+            graphStoreBuilder.AddSqlite(builder.Configuration);
             break;
         case GraphStoreProviders.Neo4j:
-            builder.Services.AddNeo4jGraphStore();
+            graphStoreBuilder.AddNeo4j(builder.Configuration);
             break;
         default:
             throw new InvalidOperationException(
@@ -175,15 +171,16 @@ if (graphStoreOptions.Enabled)
 
 var vectorStoreOptions = builder.Configuration.GetSection(VectorStoreOptions.SectionName)
     .Get<VectorStoreOptions>() ?? new VectorStoreOptions();
+var vectorStoreBuilder = builder.Services.AddVectorize(builder.Configuration);
 if (vectorStoreOptions.Enabled)
 {
     switch (vectorStoreOptions.Provider.ToLowerInvariant())
     {
         case VectorStoreProviders.Sqlite:
-            builder.Services.AddSqliteVectorStore();
+            vectorStoreBuilder.AddSqlite(builder.Configuration);
             break;
         case VectorStoreProviders.Qdrant:
-            builder.Services.AddQdrantVectorStore();
+            vectorStoreBuilder.AddQdrant(builder.Configuration);
             break;
         default:
             throw new InvalidOperationException(
@@ -197,5 +194,20 @@ if (builder.Configuration.GetValue<bool>("Dashboard:ControlEnabled"))
     builder.Services.AddSingleton<DashboardProgress>();
     builder.Services.AddHostedService<DashboardControlService>();
 }
-builder.Services.AddHostedService<IndexWorker>();
+
+// The block layer is an optional higher layer over the modules. Each block facade is registered over the module
+// services above; the vectorize block is only registered when the semantic vectorizer is enabled.
+var blocksBuilder = builder.Services.AddBlocks(builder.Configuration)
+    .AddRepository()
+    .AddIndexing()
+    .AddGraph();
+if (vectorizeOptions.Enabled)
+    blocksBuilder.AddVectorize();
+
+var workerOptions = builder.Configuration.GetSection(WorkerOptions.SectionName).Get<WorkerOptions>()
+    ?? new WorkerOptions();
+if (string.Equals(workerOptions.Mode, WorkerOptions.BlocksMode, StringComparison.OrdinalIgnoreCase))
+    builder.Services.AddHostedService<BlockIndexWorker>();
+else
+    builder.Services.AddHostedService<IndexWorker>();
 await builder.Build().RunAsync();

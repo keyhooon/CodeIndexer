@@ -1,0 +1,21 @@
+<!--
+  Vectorization module block.
+  A facade layer above the vectorization module: embeds a semantic index (or a code index) and stores the vectors
+  when a vector store is registered, without any existing module project depending on this one.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\CodeIndexer.Blocks.Abstractions\CodeIndexer.Blocks.Abstractions.csproj" />
+    <ProjectReference Include="..\CodeVectorize.Abstractions\CodeVectorize.Abstractions.csproj" />
+    <ProjectReference Include="..\CodeVectorize.Domain\CodeVectorize.Domain.csproj" />
+    <ProjectReference Include="..\CodeVectorize.Persistence.Abstractions\CodeVectorize.Persistence.Abstractions.csproj" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.0" />
+  </ItemGroup>
+</Project>

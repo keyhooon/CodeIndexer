@@ -1,6 +1,6 @@
 // Relationship types available in the graph.
 
-namespace CodeIndexer.Domain;
+namespace CodeIndexer.Syntax.Domain;
 
 /// <summary>
 /// Kinds of relationships the domain model supports. The set is intentionally small and syntactic:

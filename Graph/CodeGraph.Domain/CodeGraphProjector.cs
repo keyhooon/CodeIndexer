@@ -1,9 +1,9 @@
 // Projection of a code index into the graph domain model.
 
-using CodeIndexer.Domain;
 using CodeIndexer.Semantic.Domain;
 using System.Text.Json;
 using System.Security.Cryptography;
+using CodeIndexer.Syntax.Domain;
 
 namespace CodeGraph.Domain;
 

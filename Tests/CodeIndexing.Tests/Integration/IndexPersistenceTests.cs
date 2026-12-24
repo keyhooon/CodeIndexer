@@ -1,6 +1,6 @@
-using CodeIndexer.Domain;
 using CodeIndexer.Persistence.Abstractions;
 using CodeIndexer.Persistence.Mongo;
+using CodeIndexer.Syntax.Domain;
 using CodeIndexing.Tests.Support;
 using CodeRepository.Abstractions;
 using Microsoft.Extensions.Logging.Abstractions;

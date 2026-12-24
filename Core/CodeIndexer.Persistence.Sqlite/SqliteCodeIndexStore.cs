@@ -3,8 +3,9 @@
 // so a partially written index is never readable and reloading reproduces the model as it was saved.
 
 using System.Globalization;
-using CodeIndexer.Domain;
+using CodeIndexer.Domain.Abstractions;
 using CodeIndexer.Persistence.Abstractions;
+using CodeIndexer.Syntax.Domain;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;

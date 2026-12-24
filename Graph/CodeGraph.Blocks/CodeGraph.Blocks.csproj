@@ -1,0 +1,20 @@
+<!--
+  Graph module block.
+  A facade layer above the graph module: projects a code index into a graph and stores it when a graph store is
+  registered, without any existing module project depending on this one.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\CodeIndexer.Blocks.Abstractions\CodeIndexer.Blocks.Abstractions.csproj" />
+    <ProjectReference Include="..\CodeGraph.Domain\CodeGraph.Domain.csproj" />
+    <ProjectReference Include="..\CodeGraph.Persistence.Abstractions\CodeGraph.Persistence.Abstractions.csproj" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.0" />
+  </ItemGroup>
+</Project>

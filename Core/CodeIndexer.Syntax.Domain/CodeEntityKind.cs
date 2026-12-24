@@ -1,6 +1,6 @@
 // Classification of the declarations the domain model understands.
 
-namespace CodeIndexer.Domain;
+namespace CodeIndexer.Syntax.Domain;
 
 /// <summary>
 /// Kinds of declarations that can be extracted from a repository and projected into the graph.

@@ -1,6 +1,6 @@
 // Domain model for the aggregate result of a vectorization run.
 
-using CodeIndexer.Domain;
+using CodeIndexer.Domain.Abstractions;
 
 namespace CodeVectorize.Domain;
 

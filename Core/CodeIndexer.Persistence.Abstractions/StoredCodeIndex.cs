@@ -1,6 +1,6 @@
 // Full materialized content of a stored code index.
 
-using CodeIndexer.Domain;
+using CodeIndexer.Syntax.Domain;
 
 namespace CodeIndexer.Persistence.Abstractions;
 

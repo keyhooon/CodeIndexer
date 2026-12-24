@@ -1,10 +1,10 @@
 using System.Text.Json;
 using CodeGraph.Domain;
-using CodeIndexer.Domain;
 using CodeIndexer.Persistence.Abstractions;
 using CodeIndexing.Agent;
 using CodeVectorize.Persistence.Abstractions;
 using CodeGraph.Persistence.Abstractions;
+using CodeIndexer.Syntax.Domain;
 
 namespace CodeIndexer.Worker;
 

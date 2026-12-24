@@ -2,6 +2,19 @@
 
 Background worker host. It is the composition root of the solution: it binds each module's configuration, selects a repository provider, runs the indexing pipeline, projects the graph and optionally vectorizes the result. Every module's store is optional and writes to its own database.
 
+## Worker modes
+
+`Worker:Mode` selects how the host composes the work:
+
+- `pipeline` (default): runs the existing `IndexWorker` pipeline, including semantic refinement and search.
+- `blocks`: runs `BlockIndexWorker`, which arranges the module block facades in order through a `BlockPipeline` (repository capture, syntax index, syntax graph, semantic index, combined graph, optional semantic vectors). The blocks are registered with `AddBlocks(configuration).AddRepository().AddIndexing().AddGraph()` plus `AddVectorize()` when `CodeVectorize:Enabled` is `true`.
+
+Run the block composition with:
+
+```sh
+dotnet run --project Host/CodeIndexer.Worker -- --Worker:Mode=blocks --Repository:Provider=filesystem --Repository:Location=/path/to/repo
+```
+
 ## Pipeline
 
 1. Read `RepositoryOptions`, `CodeVectorizeOptions` and the four persistence sections (`Persistence:CodeIndex`, `Persistence:Repository`, `Persistence:Graph`, `Persistence:Vectorize`) from configuration.

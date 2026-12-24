@@ -6,7 +6,7 @@ MongoDB implementation of the core module persistence contract. It stores code i
 
 - Implements `ICodeIndexStore` from `CodeIndexer.Persistence.Abstractions` against the core domain.
 - Owns the document shape in [`MongoCodeIndexStore.cs`](MongoCodeIndexStore.cs): one `code_indices` document per index with nested files, entities, relationships and diagnostics.
-- Registers itself with [`ServiceCollectionExtensions.AddMongoCodeIndexStore()`](ServiceCollectionExtensions.cs).
+- Registers itself with the fluent `AddMongo` extension on `ICodeIndexStoreBuilder` (low-level [`ServiceCollectionExtensions.AddMongoCodeIndexStore()`](ServiceCollectionExtensions.cs)).
 
 ## Storage model
 

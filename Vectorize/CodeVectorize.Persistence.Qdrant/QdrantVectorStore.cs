@@ -8,7 +8,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using CodeIndexer.Domain;
+using CodeIndexer.Domain.Abstractions;
 using CodeVectorize.Domain;
 using CodeVectorize.Persistence.Abstractions;
 using Microsoft.Extensions.Logging;

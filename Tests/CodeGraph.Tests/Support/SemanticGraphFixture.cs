@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
 using CodeGraph.Domain;
-using CodeIndexer.Domain;
 using CodeIndexer.Persistence.Abstractions;
 using CodeIndexer.Semantic.Domain;
+using CodeIndexer.Syntax.Domain;
 
 namespace CodeGraph.Tests.Support;
 

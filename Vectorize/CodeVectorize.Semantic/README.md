@@ -24,12 +24,11 @@ Semantic Kernel implementation of the vectorization contract. It embeds the enti
 ## Registration
 
 ```csharp
-services.Configure<CodeVectorizeOptions>(configuration.GetSection(CodeVectorizeOptions.SectionName));
-services.AddSemanticCodeVectorizer();                 // host registers the embedding service separately
+services.AddCodeVectorizer(configuration).AddSemantic(configuration); // host registers the embedding service separately
 // or
-services.AddSemanticCodeVectorizer(embeddingService); // ready service instance
+services.AddCodeVectorizer(configuration).AddSemantic(configuration, embeddingService); // ready service instance
 // or
-services.AddSemanticCodeVectorizer(provider => CreateEmbeddingService(provider)); // lazy factory
+services.AddCodeVectorizer(configuration).AddSemantic(configuration, provider => CreateEmbeddingService(provider)); // lazy factory
 ```
 
 The embedding service is deliberately injected by the host, so credentials, endpoints and model choice stay out of the indexer.

@@ -1,8 +1,8 @@
 using System.ComponentModel;
 using System.Text.Json;
 using CodeGraph.Domain;
-using CodeIndexer.Domain;
 using CodeIndexer.Semantic.Domain;
+using CodeIndexer.Syntax.Domain;
 
 namespace CodeIndexing.Agent;
 

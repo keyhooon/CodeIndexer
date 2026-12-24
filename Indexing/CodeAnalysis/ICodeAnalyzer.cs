@@ -1,6 +1,6 @@
 // Contract for turning repository file content into the central domain model.
 
-using CodeIndexer.Domain;
+using CodeIndexer.Syntax.Domain;
 
 namespace CodeAnalysis;
 

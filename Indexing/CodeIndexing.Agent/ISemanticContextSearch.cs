@@ -1,4 +1,4 @@
-using CodeIndexer.Domain;
+using CodeIndexer.Syntax.Domain;
 
 namespace CodeIndexing.Agent;
 

@@ -1,5 +1,5 @@
 using CodeAnalysis;
-using CodeIndexer.Domain;
+using CodeIndexer.Syntax.Domain;
 using CodeIndexing.Tests.Support;
 using Xunit;
 

@@ -1,4 +1,4 @@
-using CodeIndexer.Domain;
+using CodeIndexer.Domain.Abstractions;
 
 namespace CodeIndexer.Semantic.Domain;
 

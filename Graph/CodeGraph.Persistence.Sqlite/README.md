@@ -6,7 +6,7 @@ SQLite implementation of the graph module persistence contract. It stores projec
 
 - Implements `IGraphStore` from `CodeGraph.Persistence.Abstractions` against the graph domain.
 - Owns the schema in [`SqliteSchema.cs`](SqliteSchema.cs): one table per graph, node and edge.
-- Registers itself with [`ServiceCollectionExtensions.AddSqliteGraphStore()`](ServiceCollectionExtensions.cs).
+- Registers itself with the fluent `AddSqlite` extension on `IGraphStoreBuilder` (low-level [`ServiceCollectionExtensions.AddSqliteGraphStore()`](ServiceCollectionExtensions.cs)).
 
 ## Storage model
 

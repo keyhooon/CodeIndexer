@@ -1,8 +1,8 @@
 // Dependency injection entry point for the SQLite code index store.
 
 using CodeIndexer.Persistence.Abstractions;
-using CodeIndexer.Domain;
 using CodeIndexer.Semantic.Domain;
+using CodeIndexer.Syntax.Domain;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CodeIndexer.Persistence.Sqlite;

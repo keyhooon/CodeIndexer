@@ -1,6 +1,6 @@
 // Shared domain model for a source range inside a repository file.
 
-namespace CodeIndexer.Domain;
+namespace CodeIndexer.Domain.Abstractions;
 
 /// <summary>
 /// Source range of a declaration. Lines and columns are one based and refer to the declaring file,

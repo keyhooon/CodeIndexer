@@ -1,6 +1,6 @@
 // Domain model for a directed relationship between two code entities.
 
-namespace CodeIndexer.Domain;
+namespace CodeIndexer.Syntax.Domain;
 
 /// <summary>
 /// Directed relationship reported by an analyzer. <see cref="TargetId"/> is only set when the producer can

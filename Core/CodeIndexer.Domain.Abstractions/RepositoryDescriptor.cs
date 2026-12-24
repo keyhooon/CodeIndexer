@@ -1,6 +1,6 @@
 // Shared domain model identifying the repository an index was produced from.
 
-namespace CodeIndexer.Domain;
+namespace CodeIndexer.Domain.Abstractions;
 
 /// <summary>
 /// Identity of the indexed repository. The descriptor is diagnostic metadata: it tells consumers which provider

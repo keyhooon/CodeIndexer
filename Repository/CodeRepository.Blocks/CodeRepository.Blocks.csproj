@@ -1,0 +1,20 @@
+<!--
+  Repository module block.
+  A facade layer above the repository module: opens a repository location and optionally stores its snapshot,
+  without any existing module project depending on this one.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\CodeIndexer.Blocks.Abstractions\CodeIndexer.Blocks.Abstractions.csproj" />
+    <ProjectReference Include="..\CodeRepository.Abstractions\CodeRepository.Abstractions.csproj" />
+    <ProjectReference Include="..\CodeRepository.Persistence.Abstractions\CodeRepository.Persistence.Abstractions.csproj" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.0" />
+  </ItemGroup>
+</Project>

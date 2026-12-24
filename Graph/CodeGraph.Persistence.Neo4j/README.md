@@ -5,7 +5,7 @@ Neo4j implementation of the graph module persistence contract. It stores each pr
 ## Responsibility
 
 - Implements `IGraphStore` from `CodeGraph.Persistence.Abstractions` against the graph domain.
-- Registers itself with [`ServiceCollectionExtensions.AddNeo4jGraphStore()`](ServiceCollectionExtensions.cs).
+- Registers itself with the fluent `AddNeo4j` extension on `IGraphStoreBuilder` (low-level [`ServiceCollectionExtensions.AddNeo4jGraphStore()`](ServiceCollectionExtensions.cs)).
 
 ## Graph model in Neo4j
 

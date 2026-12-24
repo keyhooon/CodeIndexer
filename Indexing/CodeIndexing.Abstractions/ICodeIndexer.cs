@@ -1,6 +1,6 @@
 // Contract consumed by projects that need repository data for indexing.
 
-using CodeIndexer.Domain;
+using CodeIndexer.Syntax.Domain;
 using CodeRepository.Abstractions;
 
 namespace CodeIndexing.Abstractions;

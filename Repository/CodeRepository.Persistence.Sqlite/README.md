@@ -6,7 +6,7 @@ SQLite implementation of the repository module persistence contract. It stores r
 
 - Implements `IRepositoryStore` from `CodeRepository.Persistence.Abstractions` against the repository domain.
 - Owns the schema in [`SqliteSchema.cs`](SqliteSchema.cs): one table per repository, snapshot and file.
-- Registers itself with [`ServiceCollectionExtensions.AddSqliteRepositoryStore()`](ServiceCollectionExtensions.cs).
+- Registers itself with the fluent `AddSqlite` extension on `IRepositoryStoreBuilder` (low-level [`ServiceCollectionExtensions.AddSqliteRepositoryStore()`](ServiceCollectionExtensions.cs)).
 
 ## Storage model
 

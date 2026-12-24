@@ -12,9 +12,8 @@ Roslyn indexing composition. It wires a repository provider together with the Ro
 ## Registration
 
 ```csharp
-services.Configure<RepositoryOptions>(configuration.GetSection(RepositoryOptions.SectionName));
-services.AddGitRepositoryProvider();   // or AddFileSystemRepositoryProvider()
-services.AddRoslynCodeIndexing();
+services.AddRepository(configuration).AddGit(configuration);   // or .AddFileSystem(configuration)
+services.AddIndexing(configuration).AddRoslyn(configuration);
 ```
 
 The provider is selected by the host instead of being hard coded here, which keeps the composition visible and allows swapping it per environment.

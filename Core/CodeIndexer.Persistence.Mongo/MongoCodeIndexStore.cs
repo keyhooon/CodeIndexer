@@ -3,8 +3,9 @@
 // entity tags keep their arbitrary nested shape through BSON without a schema change.
 
 using System.Text.Json.Nodes;
-using CodeIndexer.Domain;
+using CodeIndexer.Domain.Abstractions;
 using CodeIndexer.Persistence.Abstractions;
+using CodeIndexer.Syntax.Domain;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MongoDB.Bson;

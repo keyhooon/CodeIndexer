@@ -34,6 +34,11 @@
     <ProjectReference Include="..\..\Vectorize\CodeVectorize.Persistence.Qdrant\CodeVectorize.Persistence.Qdrant.csproj" />
     <ProjectReference Include="..\..\Vectorize\CodeVectorize.Persistence.Sqlite\CodeVectorize.Persistence.Sqlite.csproj" />
     <ProjectReference Include="..\..\Vectorize\CodeVectorize.Semantic\CodeVectorize.Semantic.csproj" />
+    <ProjectReference Include="..\..\Core\CodeIndexer.Blocks.Abstractions\CodeIndexer.Blocks.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Repository\CodeRepository.Blocks\CodeRepository.Blocks.csproj" />
+    <ProjectReference Include="..\..\Indexing\CodeIndexing.Blocks\CodeIndexing.Blocks.csproj" />
+    <ProjectReference Include="..\..\Graph\CodeGraph.Blocks\CodeGraph.Blocks.csproj" />
+    <ProjectReference Include="..\..\Vectorize\CodeVectorize.Blocks\CodeVectorize.Blocks.csproj" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.0" />
     <PackageReference Include="Serilog.Extensions.Hosting" Version="9.0.0" />
     <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />

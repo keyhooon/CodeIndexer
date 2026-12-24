@@ -1,6 +1,8 @@
 // Domain model for a named code element extracted from a repository file.
 
-namespace CodeIndexer.Domain;
+using CodeIndexer.Domain.Abstractions;
+
+namespace CodeIndexer.Syntax.Domain;
 
 /// <summary>
 /// A named element extracted from a repository file: a namespace, type, member or local function.

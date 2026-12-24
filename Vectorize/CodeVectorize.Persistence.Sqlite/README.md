@@ -6,7 +6,7 @@ SQLite implementation of the vectorization module persistence contract. It store
 
 - Implements `IVectorStore` from `CodeVectorize.Persistence.Abstractions` against the vectorization domain.
 - Owns the schema in [`SqliteSchema.cs`](SqliteSchema.cs): one table per vector set and one table per vector.
-- Registers itself with [`ServiceCollectionExtensions.AddSqliteVectorStore()`](ServiceCollectionExtensions.cs).
+- Registers itself with the fluent `AddSqlite` extension on `IVectorStoreBuilder` (low-level [`ServiceCollectionExtensions.AddSqliteVectorStore()`](ServiceCollectionExtensions.cs)).
 
 ## Storage model
 

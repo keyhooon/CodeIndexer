@@ -1,4 +1,4 @@
-using CodeIndexer.Domain;
+using CodeIndexer.Syntax.Domain;
 using CodeIndexing.Tests.Support;
 using CodeRepository.Abstractions;
 using Xunit;

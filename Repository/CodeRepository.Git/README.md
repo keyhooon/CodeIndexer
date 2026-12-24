@@ -30,7 +30,7 @@ Git implementation of the repository contract. It is the provider to choose when
 ## Registration
 
 ```csharp
-services.AddGitRepositoryProvider();
+services.AddRepository(configuration).AddGit(configuration);
 ```
 
 ## Notes
