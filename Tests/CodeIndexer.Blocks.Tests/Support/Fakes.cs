@@ -1,5 +1,6 @@
 using CodeGraph.Domain;
 using CodeGraph.Persistence.Abstractions;
+using CodeIndexer.Agent.Abstractions;
 using CodeIndexer.Persistence.Abstractions;
 using CodeIndexer.Semantic.Domain;
 using CodeIndexer.Syntax.Domain;
@@ -52,13 +53,19 @@ internal sealed class RecordingRepositoryStore : IRepositoryStore
 
 internal sealed class FakeCodeIndexer(CodeIndex index) : ICodeIndexer
 {
-    public Task<CodeIndex> IndexAsync(RepositoryLocation location, CancellationToken cancellationToken = default) =>
-        Task.FromResult(index);
+    public int Calls { get; private set; }
+
+    public Task<CodeIndex> IndexAsync(RepositoryLocation location, CancellationToken cancellationToken = default)
+    {
+        Calls++;
+        return Task.FromResult(index);
+    }
 }
 
 internal sealed class RecordingCodeIndexStore : ICodeIndexStore
 {
     public List<CodeIndex> Saved { get; } = [];
+    public StoredCodeIndex? Stored { get; set; }
 
     public Task InitializeAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
@@ -69,7 +76,7 @@ internal sealed class RecordingCodeIndexStore : ICodeIndexStore
     }
 
     public Task<StoredCodeIndex?> LoadAsync(string indexId, CancellationToken cancellationToken = default) =>
-        Task.FromResult<StoredCodeIndex?>(null);
+        Task.FromResult(Stored is not null && Stored.Id == indexId ? Stored : null);
 
     public Task<IReadOnlyList<StoredCodeIndexSummary>> ListAsync(string? repositoryName = null,
         CancellationToken cancellationToken = default) =>
@@ -79,6 +86,18 @@ internal sealed class RecordingCodeIndexStore : ICodeIndexStore
 internal sealed class FakeSemanticCodeIndexer(SemanticIndex semantic) : ISemanticCodeIndexer
 {
     public Task<SemanticIndex> IndexAsync(RepositoryLocation location, CodeIndex syntaxIndex,
+        CancellationToken cancellationToken = default) => Task.FromResult(semantic);
+}
+
+internal sealed class FakeSemanticNodeIndexer(SemanticIndex semantic) : ISemanticNodeIndexer
+{
+    public Task<SemanticIndex> IndexAsync(RepositoryLocation location, CodeIndex syntaxIndex,
+        CancellationToken cancellationToken = default) => Task.FromResult(semantic);
+}
+
+internal sealed class FakeSemanticGraphIndexer(SemanticIndex semantic) : ISemanticGraphIndexer
+{
+    public Task<SemanticIndex> IndexAsync(CodeIndex syntaxIndex, SemanticIndex semanticIndex,
         CancellationToken cancellationToken = default) => Task.FromResult(semantic);
 }
 
@@ -106,6 +125,7 @@ internal sealed class RecordingGraphStore : IGraphStore
 {
     public string? SavedGraphId { get; private set; }
     public GraphModel? SavedGraph { get; private set; }
+    public StoredGraph? Stored { get; set; }
 
     public Task InitializeAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
@@ -117,7 +137,7 @@ internal sealed class RecordingGraphStore : IGraphStore
     }
 
     public Task<StoredGraph?> LoadGraphAsync(string graphId, CancellationToken cancellationToken = default) =>
-        Task.FromResult<StoredGraph?>(null);
+        Task.FromResult(Stored is not null && Stored.Id == graphId ? Stored : null);
 
     public Task<IReadOnlyList<StoredGraphSummary>> ListGraphsAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<StoredGraphSummary>>([]);

@@ -1,5 +1,27 @@
 # CodeVectorize.Semantic
 
+## Agentic semantic nodes
+
+`AgentSemanticNodeIndexer` implements `ISemanticNodeIndexer`. It rewrites the semantic nodes — the descriptions
+linked back to syntax nodes — for a syntax index and returns a `SemanticIndex` that contains only those entities
+(no relationships, groups or memberships; those are completed by `CodeGraph.Semantic`). The agent opens the same
+repository revision as the syntax index, takes a source snapshot, and analyzes each file that has syntax entities.
+
+For each file the agent has the shared read-only tools from `CodeIndexer.Agent.Abstractions`: `read_source`,
+`list_entities`, `graph_neighbors`, `list_prior_semantics` and `search_semantics`. `graph_neighbors` reads one
+combined graph of syntax and prior semantic nodes, so on a re-run the agent sees the semantic nodes, relationships
+and groups from the previous pass. The agent returns JSON with an `entities` array; `sourceEntityId` must be an
+exact syntax entity id from the same file, and invalid output is rejected. The indexer records both the syntax and
+source-content fingerprints and rejects a source file that changes during analysis.
+
+Register it with the fluent pattern:
+
+```csharp
+services.AddSemanticNodes(configuration).AddAgent(configuration);
+```
+
+The block facade that also embeds the produced nodes lives in `CodeVectorize.Blocks` (`SemanticNodeBlock`).
+
 ## Semantic entities and groups with Ollama
 
 `SemanticDocumentBuilder` turns each semantic entity's name, kind and properties, or a group's name and description, into text. `OllamaSemanticVectorizer` sends the texts to Ollama's `/api/embed` endpoint in batches. It embeds query text with the same configured model. Source relationships are not embedded. Vector entity IDs are the graph node IDs (`semantic:` or `semantic-group:`), while the vector set key is `semantic:` plus the source index ID, separate from the older syntax vector set.

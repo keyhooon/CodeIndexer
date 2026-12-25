@@ -1,6 +1,7 @@
 // Fluent registration for the agent-driven semantic indexer.
 
 using CodeIndexing.Abstractions;
+using CodeIndexer.Agent.Abstractions;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

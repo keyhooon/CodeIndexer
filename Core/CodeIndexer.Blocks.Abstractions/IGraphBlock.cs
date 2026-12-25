@@ -16,7 +16,7 @@ public sealed record GraphProjectionRequest(CodeIndex Index, string IndexId, Sem
 /// Facade over the graph module: projects a code index (optionally with its semantic index) into a graph and stores
 /// it when a graph store is registered.
 /// </summary>
-public interface IGraphBlock : IWorkBlock<GraphProjectionRequest, ProjectedGraph>
+public interface IGraphBlock : IWorkBlock<GraphProjectionRequest, ProjectedGraph>, IBlockStep
 {
     /// <summary>Projects the syntax graph and stores it when a graph store is registered.</summary>
     /// <param name="index">Syntax index to project.</param>

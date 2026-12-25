@@ -21,4 +21,10 @@ internal static class Fixtures
         RepositoryRevision.WorkingTree,
         [],
         DateTimeOffset.UnixEpoch);
+
+    public static RepositorySnapshot PinnedSnapshot { get; } = new(
+        new RepositoryIdentity("sample", "/repo/sample", RepositoryProviderKind.FileSystem),
+        new RepositoryRevision("rev-1", RepositoryRevisionKind.Commit),
+        [],
+        DateTimeOffset.UnixEpoch);
 }

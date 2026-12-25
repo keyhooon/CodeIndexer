@@ -100,6 +100,74 @@ public sealed class BlockFacadeTests
     }
 
     [Fact]
+    public async Task IndexingBlockReusesStoredIndexForPinnedRevision()
+    {
+        var indexId = CodeIndexKeys.ForIndex(Fixtures.Descriptor);
+        var store = new RecordingCodeIndexStore
+        {
+            Stored = new StoredCodeIndex(indexId, Fixtures.CodeIndex, DateTimeOffset.UnixEpoch)
+        };
+        var indexer = new FakeCodeIndexer(Fixtures.CodeIndex);
+        var services = new ServiceCollection()
+            .AddSingleton<ICodeIndexStore>(store)
+            .AddSingleton<IRepositoryProvider>(new FakeRepositoryProvider(Fixtures.PinnedSnapshot))
+            .BuildServiceProvider();
+        var block = new IndexingBlock(indexer, services, NullLogger<IndexingBlock>.Instance);
+
+        var indexed = await block.IndexAsync(new RepositoryLocation("/repo/sample", "rev-1"));
+
+        Assert.Equal(0, indexer.Calls);
+        Assert.Equal(indexId, indexed.IndexId);
+        Assert.Same(Fixtures.CodeIndex, indexed.Index);
+        Assert.Empty(store.Saved);
+    }
+
+    [Fact]
+    public async Task IndexingBlockReusesStoredIndexFromPinnedSnapshotInContext()
+    {
+        var indexId = CodeIndexKeys.ForIndex(Fixtures.Descriptor);
+        var store = new RecordingCodeIndexStore
+        {
+            Stored = new StoredCodeIndex(indexId, Fixtures.CodeIndex, DateTimeOffset.UnixEpoch)
+        };
+        var indexer = new FakeCodeIndexer(Fixtures.CodeIndex);
+        var services = new ServiceCollection().AddSingleton<ICodeIndexStore>(store).BuildServiceProvider();
+        var block = new IndexingBlock(indexer, services, NullLogger<IndexingBlock>.Instance);
+        var context = new BlockContext(new RepositoryLocation("/repo/sample", "rev-1"))
+        {
+            Snapshot = Fixtures.PinnedSnapshot
+        };
+
+        await block.ExecuteAsync(context);
+
+        Assert.Equal(0, indexer.Calls);
+        Assert.Equal(indexId, context.IndexId);
+        Assert.Same(Fixtures.CodeIndex, context.Syntax);
+    }
+
+    [Fact]
+    public async Task IndexingBlockDoesNotReuseWorkingTreeSnapshot()
+    {
+        var workingTreeKey = CodeIndexKeys.ForIndex(Fixtures.Descriptor with { Revision = null });
+        var store = new RecordingCodeIndexStore
+        {
+            Stored = new StoredCodeIndex(workingTreeKey, Fixtures.CodeIndex, DateTimeOffset.UnixEpoch)
+        };
+        var indexer = new FakeCodeIndexer(Fixtures.CodeIndex);
+        var services = new ServiceCollection().AddSingleton<ICodeIndexStore>(store).BuildServiceProvider();
+        var block = new IndexingBlock(indexer, services, NullLogger<IndexingBlock>.Instance);
+        var context = new BlockContext(new RepositoryLocation("/repo/sample"))
+        {
+            Snapshot = Fixtures.Snapshot
+        };
+
+        await block.ExecuteAsync(context);
+
+        Assert.Equal(1, indexer.Calls);
+        Assert.Single(store.Saved);
+    }
+
+    [Fact]
     public async Task IndexingBlockPersistsSemanticIndexWhenIndexerAndStoreAreRegistered()
     {
         var store = new RecordingSemanticIndexStore();

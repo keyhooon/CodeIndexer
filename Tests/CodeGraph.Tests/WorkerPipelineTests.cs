@@ -2,6 +2,7 @@ using CodeGraph.Persistence.Abstractions;
 using CodeGraph.Persistence.Sqlite;
 using CodeGraph.Tests.Integration;
 using CodeGraph.Tests.Support;
+using CodeIndexer.Agent.Abstractions;
 using CodeIndexer.Persistence.Abstractions;
 using CodeIndexer.Semantic.Domain;
 using CodeIndexer.Worker;

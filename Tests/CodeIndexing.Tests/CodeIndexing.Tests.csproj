@@ -9,6 +9,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Indexing\CodeIndexing.Roslyn\CodeIndexing.Roslyn.csproj" />
     <ProjectReference Include="..\..\Indexing\CodeIndexing.Agent\CodeIndexing.Agent.csproj" />
+    <ProjectReference Include="..\..\Core\CodeIndexer.Agent.Abstractions\CodeIndexer.Agent.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Vectorize\CodeVectorize.Semantic\CodeVectorize.Semantic.csproj" />
+    <ProjectReference Include="..\..\Graph\CodeGraph.Semantic\CodeGraph.Semantic.csproj" />
     <ProjectReference Include="..\..\Repository\CodeRepository.FileSystem\CodeRepository.FileSystem.csproj" />
     <ProjectReference Include="..\..\Repository\CodeRepository.Git\CodeRepository.Git.csproj" />
     <ProjectReference Include="..\..\Core\CodeIndexer.Persistence.Sqlite\CodeIndexer.Persistence.Sqlite.csproj" />

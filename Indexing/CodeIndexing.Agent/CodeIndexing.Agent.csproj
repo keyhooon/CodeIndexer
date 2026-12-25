@@ -8,9 +8,8 @@
   <ItemGroup>
     <ProjectReference Include="..\CodeIndexing.Abstractions\CodeIndexing.Abstractions.csproj" />
     <ProjectReference Include="..\..\Graph\CodeGraph.Domain\CodeGraph.Domain.csproj" />
+    <ProjectReference Include="..\..\Core\CodeIndexer.Agent.Abstractions\CodeIndexer.Agent.Abstractions.csproj" />
     <ProjectReference Include="..\..\Core\CodeIndexer.Persistence.Abstractions\CodeIndexer.Persistence.Abstractions.csproj" />
-    <ProjectReference Include="..\..\Vectorize\CodeVectorize.Abstractions\CodeVectorize.Abstractions.csproj" />
-    <ProjectReference Include="..\..\Vectorize\CodeVectorize.Persistence.Abstractions\CodeVectorize.Persistence.Abstractions.csproj" />
     <PackageReference Include="Microsoft.Agents.AI" Version="1.28.0" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.14" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.14" />

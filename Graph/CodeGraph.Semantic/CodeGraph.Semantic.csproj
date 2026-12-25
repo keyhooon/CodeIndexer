@@ -1,0 +1,25 @@
+<!--
+  Agentic semantic graph core.
+  Infers semantic edges (relationships and groups) over an existing semantic node set. It reads the combined graph
+  and prior semantic vectors through the shared agent tools.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\CodeIndexer.Agent.Abstractions\CodeIndexer.Agent.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Core\CodeIndexer.Persistence.Abstractions\CodeIndexer.Persistence.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Core\CodeIndexer.Semantic.Domain\CodeIndexer.Semantic.Domain.csproj" />
+    <ProjectReference Include="..\..\Core\CodeIndexer.Syntax.Domain\CodeIndexer.Syntax.Domain.csproj" />
+    <ProjectReference Include="..\CodeGraph.Domain\CodeGraph.Domain.csproj" />
+    <ProjectReference Include="..\..\Repository\CodeRepository.Abstractions\CodeRepository.Abstractions.csproj" />
+    <PackageReference Include="Microsoft.Agents.AI" Version="1.28.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.14" />
+    <PackageReference Include="OllamaSharp" Version="5.5.2" />
+  </ItemGroup>
+</Project>

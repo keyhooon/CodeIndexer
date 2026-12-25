@@ -12,10 +12,15 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Core\CodeIndexer.Blocks.Abstractions\CodeIndexer.Blocks.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Core\CodeIndexer.Agent.Abstractions\CodeIndexer.Agent.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Core\CodeIndexer.Persistence.Abstractions\CodeIndexer.Persistence.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Core\CodeIndexer.Semantic.Domain\CodeIndexer.Semantic.Domain.csproj" />
+    <ProjectReference Include="..\..\Core\CodeIndexer.Syntax.Domain\CodeIndexer.Syntax.Domain.csproj" />
+    <ProjectReference Include="..\..\Repository\CodeRepository.Abstractions\CodeRepository.Abstractions.csproj" />
     <ProjectReference Include="..\CodeVectorize.Abstractions\CodeVectorize.Abstractions.csproj" />
     <ProjectReference Include="..\CodeVectorize.Domain\CodeVectorize.Domain.csproj" />
     <ProjectReference Include="..\CodeVectorize.Persistence.Abstractions\CodeVectorize.Persistence.Abstractions.csproj" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="9.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.14" />
   </ItemGroup>
 </Project>

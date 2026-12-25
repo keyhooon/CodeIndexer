@@ -1,0 +1,22 @@
+<!--
+  Shared agent contracts and tooling.
+  Agentic blocks (semantic nodes, semantic graph edges) share the same read-only tools and context contracts.
+  Keeping them here lets each block own its own core without duplicating tool code.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CodeIndexer.Syntax.Domain\CodeIndexer.Syntax.Domain.csproj" />
+    <ProjectReference Include="..\CodeIndexer.Semantic.Domain\CodeIndexer.Semantic.Domain.csproj" />
+    <ProjectReference Include="..\..\Graph\CodeGraph.Domain\CodeGraph.Domain.csproj" />
+    <ProjectReference Include="..\..\Repository\CodeRepository.Abstractions\CodeRepository.Abstractions.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.14" />
+  </ItemGroup>
+</Project>

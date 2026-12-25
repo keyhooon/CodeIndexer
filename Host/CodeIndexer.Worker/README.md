@@ -7,7 +7,7 @@ Background worker host. It is the composition root of the solution: it binds eac
 `Worker:Mode` selects how the host composes the work:
 
 - `pipeline` (default): runs the existing `IndexWorker` pipeline, including semantic refinement and search.
-- `blocks`: runs `BlockIndexWorker`, which arranges the module block facades in order through a `BlockPipeline` (repository capture, syntax index, syntax graph, semantic index, combined graph, optional semantic vectors). The blocks are registered with `AddBlocks(configuration).AddRepository().AddIndexing().AddGraph()` plus `AddVectorize()` when `CodeVectorize:Enabled` is `true`.
+- `blocks`: runs `BlockIndexWorker`, which arranges the block facades in order through a `BlockPipeline`: repository capture, syntax index, deterministic syntax graph, then the agentic semantic blocks (semantic nodes followed by semantic edges) for `SemanticIndexing:Iterations` passes. When the agentic blocks are not registered it falls back to the indexing block's semantic pass, the combined graph and optional vectorization. The blocks are registered with `AddBlocks(configuration).AddRepository().AddIndexing().AddSyntaxGraph().AddGraph()`, plus `AddSemanticNodes().AddSemanticEdges()` when `SemanticIndexing:Enabled` is `true` and `AddVectorize()` when `CodeVectorize:Enabled` is `true`.
 
 Run the block composition with:
 
@@ -60,6 +60,7 @@ Start the local service with `docker compose -f docker-compose.seq.yml up -d`. T
 
 - `Enabled`: runs the Microsoft Agent Framework semantic indexer. It uses Ollama at `Endpoint` with the tool-capable `Model`; the default is `qwen3.5:4b`.
 - `MaxFiles`, `MaxToolCallsPerFile`, `MaxFileCharacters`, `TimeoutSecondsPerFile`: bounds for each run. See `Indexing/CodeIndexing.Agent/README.md` for coverage and failure behavior.
+- `Iterations`: number of semantic node-to-edge passes the block pipeline runs; defaults to `1`. Each pass rebuilds the semantic nodes and then the semantic edges, reading the previous pass as context.
 
 `IndexPipeline`
 

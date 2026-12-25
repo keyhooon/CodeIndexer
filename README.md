@@ -50,9 +50,10 @@ For an end-to-end walkthrough of the pipeline, see [docs/OVERVIEW.md](docs/OVERV
 
 **Blocks**
 
-- `CodeIndexer.Blocks.Abstractions` defines the block layer: `IWorkBlock`/`IWorkBlock<TInput, TOutput>`, the shared `BlockContext` and the per-module facade interfaces (`IRepositoryBlock`, `IIndexingBlock`, `IGraphBlock`, `IVectorizeBlock`).
-- `CodeRepository.Blocks`, `CodeIndexing.Blocks`, `CodeGraph.Blocks` and `CodeVectorize.Blocks` implement those facades over the existing modules. They are an optional layer above the modules: the dependency points one way, from blocks to modules, and no existing module references a block project. The worker host is the composition root that arranges them.
-- Registration stays fluent: `services.AddBlocks(configuration).AddRepository().AddIndexing().AddGraph().AddVectorize()`, with each module's own services registered separately.
+- `CodeIndexer.Blocks.Abstractions` defines the block layer: `IWorkBlock`/`IWorkBlock<TInput, TOutput>`, the shared `BlockContext` and the per-module facade interfaces (`IRepositoryBlock`, `IIndexingBlock`, `ISyntaxGraphBlock`, `IGraphBlock`, `ISemanticNodeBlock`, `ISemanticEdgeBlock`, `IVectorizeBlock`).
+- `CodeRepository.Blocks`, `CodeIndexing.Blocks`, `CodeIndexing.Roslyn.Blocks`, `CodeGraph.Blocks` and `CodeVectorize.Blocks` implement those facades over the existing modules. They are an optional layer above the modules: the dependency points one way, from blocks to modules, and no existing module references a block project. The worker host is the composition root that arranges them.
+- The deterministic syntax-graph block lives in `CodeIndexing.Roslyn.Blocks`; the agentic semantic blocks are `CodeVectorize.Blocks` (`SemanticNodeBlock`) and `CodeGraph.Blocks` (`SemanticEdgeBlock`), whose cores live in `CodeVectorize.Semantic` and `CodeGraph.Semantic` and share `CodeIndexer.Agent.Abstractions`.
+- Registration stays fluent: `services.AddBlocks(configuration).AddRepository().AddIndexing().AddSyntaxGraph().AddGraph().AddSemanticNodes().AddSemanticEdges().AddVectorize()`, with each module's own services registered separately.
 - `BlockPipeline` chains the facades over one `BlockContext`. The worker host composes them in `Host/CodeIndexer.Worker/BlockIndexWorker.cs` when `Worker:Mode` is `blocks`.
 
 ## Usage
@@ -80,6 +81,8 @@ Each project documents its own responsibility, configuration and extension point
 - [`CodeVectorize.Domain`](Vectorize/CodeVectorize.Domain/README.md) - vector domain model.
 - [`CodeVectorize.Abstractions`](Vectorize/CodeVectorize.Abstractions/README.md) - vectorization contract.
 - [`CodeVectorize.Semantic`](Vectorize/CodeVectorize.Semantic/README.md) - Semantic Kernel implementation.
+- [`CodeGraph.Semantic`](Graph/CodeGraph.Semantic/README.md) - agentic semantic-edge indexer.
+- [`CodeIndexer.Agent.Abstractions`](Core/CodeIndexer.Agent.Abstractions/README.md) - shared agent contracts and tools.
 - [`CodeVectorize.Persistence.Abstractions`](Vectorize/CodeVectorize.Persistence.Abstractions/README.md) - vector persistence contract.
 - [`CodeVectorize.Persistence.Sqlite`](Vectorize/CodeVectorize.Persistence.Sqlite/README.md) - vector SQLite store.
 - [`CodeVectorize.Persistence.Qdrant`](Vectorize/CodeVectorize.Persistence.Qdrant/README.md) - Qdrant vector store.
@@ -87,6 +90,7 @@ Each project documents its own responsibility, configuration and extension point
 - [`CodeIndexer.Blocks.Abstractions`](Core/CodeIndexer.Blocks.Abstractions/README.md) - block layer contracts and facades.
 - [`CodeRepository.Blocks`](Repository/CodeRepository.Blocks/README.md) - repository module block.
 - [`CodeIndexing.Blocks`](Indexing/CodeIndexing.Blocks/README.md) - indexing module block.
+- [`CodeIndexing.Roslyn.Blocks`](Indexing/CodeIndexing.Roslyn.Blocks/README.md) - deterministic syntax-graph block.
 - [`CodeGraph.Blocks`](Graph/CodeGraph.Blocks/README.md) - graph module block.
 - [`CodeVectorize.Blocks`](Vectorize/CodeVectorize.Blocks/README.md) - vectorization module block.
 

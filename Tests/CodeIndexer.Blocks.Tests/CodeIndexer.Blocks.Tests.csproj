@@ -8,13 +8,18 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Core\CodeIndexer.Blocks.Abstractions\CodeIndexer.Blocks.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Core\CodeIndexer.Agent.Abstractions\CodeIndexer.Agent.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Core\CodeIndexer.Persistence.Abstractions\CodeIndexer.Persistence.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Core\CodeIndexer.Semantic.Domain\CodeIndexer.Semantic.Domain.csproj" />
+    <ProjectReference Include="..\..\Core\CodeIndexer.Syntax.Domain\CodeIndexer.Syntax.Domain.csproj" />
     <ProjectReference Include="..\..\Repository\CodeRepository.Blocks\CodeRepository.Blocks.csproj" />
     <ProjectReference Include="..\..\Indexing\CodeIndexing.Blocks\CodeIndexing.Blocks.csproj" />
+    <ProjectReference Include="..\..\Indexing\CodeIndexing.Roslyn.Blocks\CodeIndexing.Roslyn.Blocks.csproj" />
     <ProjectReference Include="..\..\Graph\CodeGraph.Blocks\CodeGraph.Blocks.csproj" />
     <ProjectReference Include="..\..\Vectorize\CodeVectorize.Blocks\CodeVectorize.Blocks.csproj" />
-    <PackageReference Include="Microsoft.Extensions.Configuration" Version="9.0.0" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="9.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.14" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />

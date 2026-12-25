@@ -61,6 +61,20 @@ public sealed class GraphBlock(IServiceProvider services, ILogger<GraphBlock> lo
             : ProjectAsync(input.Index, input.Semantic, input.IndexId, cancellationToken);
     }
 
+    /// <inheritdoc />
+    public async Task<BlockContext> ExecuteAsync(BlockContext context,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (context.Syntax is null || context.IndexId is null)
+            return context;
+        var projected = context.Semantic is null
+            ? await ProjectAsync(context.Syntax, context.IndexId, cancellationToken).ConfigureAwait(false)
+            : await ProjectAsync(context.Syntax, context.Semantic, context.IndexId, cancellationToken).ConfigureAwait(false);
+        context.Graph = projected.Graph;
+        return context;
+    }
+
     private async Task<ProjectedGraph> ProjectCoreAsync(GraphModel graph, string indexId,
         CancellationToken cancellationToken)
     {

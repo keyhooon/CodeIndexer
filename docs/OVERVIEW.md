@@ -167,9 +167,9 @@ describe.
 |---|---|
 | `read_source(startLine, lineCount)` | Read up to 100 lines of the current file (lines > 4000 chars marked truncated) |
 | `list_entities(offset)` | List up to 30 syntax entities of the current file |
-| `graph_neighbors(entityId)` | Inspect immediate syntax-graph edges/nodes for an exact entity id |
+| `graph_neighbors(nodeId)` | Inspect one combined graph: syntax neighbors plus any prior semantic nodes, relationships and groups linked to the entity |
 | `list_prior_semantics(offset)` | List up to 30 semantic entities inferred from earlier files |
-| `search_semantics(query)` | Search a compatible previously stored semantic index + graph (only when fingerprints match) |
+| `search_semantics(query)` | Search a compatible previously stored semantic index + graph (rebuilt from the stored semantic index; only when fingerprints match) |
 
 Limits (`SemanticIndexing`): `MaxFiles` (100), `MaxToolCallsPerFile` (12), `MaxFileCharacters` (200000),
 `TimeoutSecondsPerFile` (300). Exceeding a limit fails explicitly.
@@ -307,3 +307,60 @@ embeddings → vector store → similarity candidates + grouping agent → refin
 graph/vector search.**
 
 Every stage writes its output to its own module's store, and the host only coordinates the order.
+
+---
+
+## 7. Block layer — the same work as composable blocks
+
+The block layer is an optional higher layer above the modules. Each block is a facade over the module contracts
+above, registered fluently as `services.AddBlocks(configuration).Add…()`, and chained in a `BlockPipeline` over one
+shared `BlockContext` (`Location`, `Snapshot`, `Syntax`, `IndexId`, `Semantic`, `Vectors`, `Graph`). No existing
+module project references a block project; the dependency points one way, from blocks to modules.
+
+The block composition splits the agentic semantic pass into three blocks:
+
+| Block | Facade | Core | Input | Output |
+|---|---|---|---|---|
+| Deterministic syntax graph | `ISyntaxGraphBlock` (`CodeIndexing.Roslyn.Blocks`) | `CodeGraphProjector.ToGraph(CodeIndex)` | `CodeIndex` | syntax-only `CodeGraph` |
+| Semantic nodes | `ISemanticNodeBlock` (`CodeVectorize.Blocks`) | `AgentSemanticNodeIndexer` (`CodeVectorize.Semantic`) | `RepositoryLocation` + `CodeIndex` | `SemanticIndex` with entities (descriptions) + `VectorizeResult` |
+| Semantic edges | `ISemanticEdgeBlock` (`CodeGraph.Blocks`) | `AgentSemanticGraphIndexer` (`CodeGraph.Semantic`) | `CodeIndex` + `SemanticIndex` | `SemanticIndex` with relationships, groups and memberships + combined `CodeGraph` + `VectorizeResult` |
+
+### 7.1. Deterministic syntax graph block
+
+`SyntaxGraphBlock` maps the Roslyn `CodeIndex` to the syntax-only graph and stores it when an `IGraphStore` is
+registered. This is the first graph pass; it contains only syntax nodes and edges.
+
+### 7.2. Semantic nodes block
+
+`SemanticNodeBlock` runs `AgentSemanticNodeIndexer`, saves the semantic index when an `ISemanticIndexStore` is
+registered, embeds the produced entities with `ISemanticVectorizer` and stores the vectors under `semantic:<indexId>`
+when an `IVectorStore` is registered. The agent has the shared read-only tools (`read_source`, `list_entities`,
+`graph_neighbors`, `list_prior_semantics`, `search_semantics`): it reads one combined graph of syntax and prior
+semantic nodes, so on a re-run it sees the previous pass's semantic nodes, relationships and groups. It returns only
+`entities` (descriptions linked to syntax nodes through `SourceEntityId`); it does not produce relationships or
+groups.
+
+### 7.3. Semantic edges block
+
+`SemanticEdgeBlock` runs `AgentSemanticGraphIndexer` over the semantic nodes produced by the node block. The agent
+returns `relationships` and `groups` (with memberships) that reference exact semantic entity ids. The block then
+saves the enriched semantic index, re-projects the combined graph through `CodeGraphProjector.ToGraph(syntax,
+semantic, indexId)` and re-embeds the semantic index, so the combined graph's `SemanticCreatedAtUtc` matches the
+vector set's `CreatedAtUtc`.
+
+### 7.4. Order and iteration
+
+The block worker runs `repository → indexing → syntax graph`, then runs `semantic nodes → semantic edges` for
+`SemanticIndexing:Iterations` passes (default 1). Each pass rebuilds the semantic nodes and then the semantic edges,
+reading the previous pass as context through the prior semantic index, so repeated passes can improve the result.
+When the agentic blocks are not registered, the worker falls back to the indexing block's semantic pass, the
+combined graph and optional vectorization, matching the `pipeline` mode.
+
+### 7.5. Shared agent contracts
+
+`CodeIndexer.Agent.Abstractions` holds the shared contracts and read-only tools used by both agentic blocks:
+`ISemanticNodeIndexer`, `ISemanticGraphIndexer`, `ISemanticContextSearch`, `SemanticAgentTools`,
+`SemanticAgentOptions`, `SemanticAgentTelemetry` and `SemanticAgentJson`. The fluent entry points
+`AddSemanticNodes(configuration)` and `AddSemanticEdges(configuration)` return builders whose `AddAgent` extension
+registers the concrete indexer (`AgentSemanticNodeIndexer` in `CodeVectorize.Semantic`,
+`AgentSemanticGraphIndexer` in `CodeGraph.Semantic`).

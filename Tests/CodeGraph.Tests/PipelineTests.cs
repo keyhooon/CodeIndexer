@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using CodeGraph.Domain;
 using CodeGraph.Tests.Support;
+using CodeIndexer.Agent.Abstractions;
 using CodeIndexer.Pipeline;
 using CodeIndexing.Agent;
 using CodeIndexing.Tests.Support;

@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace CodeIndexing.Agent;
+namespace CodeIndexer.Agent.Abstractions;
 
 /// <summary>Activity source for semantic analysis and group refinement.</summary>
 public static class SemanticAgentTelemetry

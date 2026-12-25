@@ -1,4 +1,4 @@
-namespace CodeIndexing.Agent;
+namespace CodeIndexer.Agent.Abstractions;
 
 /// <summary>Configuration for agent-driven semantic indexing.</summary>
 public sealed class SemanticAgentOptions
@@ -19,4 +19,6 @@ public sealed class SemanticAgentOptions
     public int MaxFileCharacters { get; set; } = 200000;
     /// <summary>Maximum time allowed per file.</summary>
     public int TimeoutSecondsPerFile { get; set; } = 300;
+    /// <summary>Number of semantic node-to-edge passes the block pipeline runs; defaults to one.</summary>
+    public int Iterations { get; set; } = 1;
 }

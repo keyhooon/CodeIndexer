@@ -6,11 +6,14 @@
 using CodeGraph.Persistence.Abstractions;
 using CodeGraph.Persistence.Neo4j;
 using CodeGraph.Persistence.Sqlite;
+using CodeGraph.Semantic;
+using CodeIndexer.Agent.Abstractions;
 using CodeIndexer.Persistence.Abstractions;
 using CodeIndexer.Persistence.Mongo;
 using CodeIndexer.Persistence.Sqlite;
 using CodeIndexer.Worker;
 using CodeIndexing.Roslyn;
+using CodeIndexing.Roslyn.Blocks;
 using CodeIndexing.Abstractions;
 using CodeIndexing.Agent;
 using CodeRepository.Abstractions;
@@ -95,6 +98,8 @@ var semanticIndexingBuilder = builder.Services.AddSemanticIndexing(builder.Confi
 if (semanticAgentOptions.Enabled)
 {
     semanticIndexingBuilder.AddAgent(builder.Configuration);
+    builder.Services.AddSemanticNodes(builder.Configuration).AddAgent(builder.Configuration);
+    builder.Services.AddSemanticEdges(builder.Configuration).AddAgent(builder.Configuration);
     builder.Services.AddSingleton<ISemanticContextSearch, StoredSemanticContextSearch>();
 }
 
@@ -200,7 +205,10 @@ if (builder.Configuration.GetValue<bool>("Dashboard:ControlEnabled"))
 var blocksBuilder = builder.Services.AddBlocks(builder.Configuration)
     .AddRepository()
     .AddIndexing()
+    .AddSyntaxGraph()
     .AddGraph();
+if (semanticAgentOptions.Enabled)
+    blocksBuilder.AddSemanticNodes().AddSemanticEdges();
 if (vectorizeOptions.Enabled)
     blocksBuilder.AddVectorize();
 

@@ -172,9 +172,9 @@ flowchart TD
 |---|---|
 | `read_source(startLine, lineCount)` | خواندن حداکثر ۱۰۰ خط از فایل جاری |
 | `list_entities(offset)` | فهرست syntax entityهای همان فایل (حداکثر ۳۰ تا) |
-| `graph_neighbors(entityId)` | همسایه‌های syntax graph برای یک entity |
+| `graph_neighbors(nodeId)` | یک گراف ترکیبی: همسایه‌های syntax به‌همراه نودها، رابطه‌ها و گروه‌های semantic قبلیِ متصل به entity |
 | `list_prior_semantics(offset)` | فهرست semantic entityهای فایل‌های قبلی |
-| `search_semantics(query)` | جست‌وجو در semantic index قبلی سازگار (در صورت وجود) |
+| `search_semantics(query)` | جست‌وجو در semantic index قبلی سازگار (گراف از semantic index ذخیره‌شده بازسازی می‌شود) |
 
 محدودیت‌ها در `SemanticIndexing`:
 
@@ -401,7 +401,61 @@ dotnet test CodeIndexer.sln
 
 ---
 
-## ۱۱. خلاصهٔ یک‌خطی
+## ۱۱. لایهٔ Block و تقسیم کار Agent
+
+لایهٔ Block یک لایهٔ اختیاری بالاتر از ماژول‌هاست. هر بلوک یک facade روی قراردادهای ماژول است، به‌صورت fluent با
+`services.AddBlocks(configuration).Add…()` ثبت می‌شود و در یک `BlockPipeline` روی `BlockContext` مشترک
+(`Location`، `Snapshot`، `Syntax`، `IndexId`، `Semantic`، `Vectors`، `Graph`) زنجیره می‌شود. هیچ پروژهٔ ماژول
+به پروژهٔ بلوک وابسته نیست؛ جهت وابستگی فقط از بلوک به ماژول است.
+
+ترکیب بلوک‌ها، مرحلهٔ Agent سمانتیک را به سه بلوک تقسیم می‌کند:
+
+| بلوک | Facade | هسته | ورودی | خروجی |
+|---|---|---|---|---|
+| گراف سینتکس قطعی | `ISyntaxGraphBlock` (`CodeIndexing.Roslyn.Blocks`) | `CodeGraphProjector.ToGraph(CodeIndex)` | `CodeIndex` | `CodeGraph` فقط سینتکس |
+| نودهای سمانتیک | `ISemanticNodeBlock` (`CodeVectorize.Blocks`) | `AgentSemanticNodeIndexer` (`CodeVectorize.Semantic`) | `RepositoryLocation` + `CodeIndex` | `SemanticIndex` شامل entityها (توضیح‌ها) + `VectorizeResult` |
+| یال‌های سمانتیک | `ISemanticEdgeBlock` (`CodeGraph.Blocks`) | `AgentSemanticGraphIndexer` (`CodeGraph.Semantic`) | `CodeIndex` + `SemanticIndex` | `SemanticIndex` با relationshipها، گروه‌ها و عضویت‌ها + `CodeGraph` ترکیبی + `VectorizeResult` |
+
+### ۱۱.۱. بلوک گراف سینتکس قطعی
+
+`SyntaxGraphBlock` خروجی Roslyn (`CodeIndex`) را به گراف فقط-سینتکس تبدیل می‌کند و اگر `IGraphStore` ثبت شده باشد
+ذخیره می‌کند. این اولین پاس گراف است و فقط نودها و یال‌های سینتکس را دارد.
+
+### ۱۱.۲. بلوک نودهای سمانتیک
+
+`SemanticNodeBlock` هستهٔ `AgentSemanticNodeIndexer` را اجرا می‌کند، `SemanticIndex` را در `ISemanticIndexStore`
+ذخیره می‌کند، entityهای تولیدشده را با `ISemanticVectorizer` embed می‌کند و وکتورها را زیر کلید
+`semantic:<indexId>` در `IVectorStore` می‌نویسد. Agent ابزارهای مشترک فقط-خواندنی را دارد (`read_source`،
+`list_entities`، `graph_neighbors`، `list_prior_semantics`، `search_semantics`): یک گراف ترکیبی از سینتکس و
+نودهای سمانتیک قبلی را می‌خواند، پس در اجرای دوباره نودها، relationshipها و گروه‌های پاس قبلی را می‌بیند. خروجی
+فقط `entities` است (توضیح‌هایی که با `SourceEntityId` به نود سینتکس وصل‌اند)؛ relationship یا گروه نمی‌سازد.
+
+### ۱۱.۳. بلوک یال‌های سمانتیک
+
+`SemanticEdgeBlock` هستهٔ `AgentSemanticGraphIndexer` را روی نودهای سمانتیکِ بلوک قبل اجرا می‌کند. Agent خروجی
+`relationships` و `groups` (با عضویت‌ها) را با IDهای دقیق entity برمی‌گرداند. سپس بلوک `SemanticIndex` غنی‌شده را
+ذخیره می‌کند، گراف ترکیبی را با `CodeGraphProjector.ToGraph(syntax, semantic, indexId)` دوباره می‌سازد و
+`SemanticIndex` را دوباره embed می‌کند تا `SemanticCreatedAtUtc` گراف با `CreatedAtUtc` مجموعهٔ وکتور یکی باشد.
+
+### ۱۱.۴. ترتیب و تکرار
+
+Worker بلوکی ابتدا `repository → indexing → syntax graph` را اجرا می‌کند و سپس `semantic nodes → semantic edges` را
+به تعداد `SemanticIndexing:Iterations` (پیش‌فرض ۱) تکرار می‌کند. هر پاس نودها و سپس یال‌ها را بازمی‌سازد و از
+`SemanticIndex` قبلی به‌عنوان context استفاده می‌کند، پس تکرار می‌تواند نتیجه را بهتر کند. اگر بلوک‌های Agent ثبت
+نشده باشند، Worker به مسیر جایگزین (پاس سمانتیک `IndexingBlock`، گراف ترکیبی و وکتورایز اختیاری) برمی‌گردد که
+معادل حالت `pipeline` است.
+
+### ۱۱.۵. قراردادهای مشترک Agent
+
+`CodeIndexer.Agent.Abstractions` قراردادها و ابزارهای مشترک هر دو بلوک Agent را نگه می‌دارد: `ISemanticNodeIndexer`،
+`ISemanticGraphIndexer`، `ISemanticContextSearch`، `SemanticAgentTools`، `SemanticAgentOptions`،
+`SemanticAgentTelemetry` و `SemanticAgentJson`. نقاط ورود fluent یعنی `AddSemanticNodes(configuration)` و
+`AddSemanticEdges(configuration)` یک builder برمی‌گردانند که `AddAgent` آن پیاده‌سازی مشخص را ثبت می‌کند
+(`AgentSemanticNodeIndexer` در `CodeVectorize.Semantic` و `AgentSemanticGraphIndexer` در `CodeGraph.Semantic`).
+
+---
+
+## ۱۲. خلاصهٔ یک‌خطی
 
 **مخزن → Roslyn → `CodeIndex` → Agent → `SemanticIndex` → گراف ترکیبی → embedding → Qdrant → refinement با Agent → جست‌وجوی گراف/وکتور**
 

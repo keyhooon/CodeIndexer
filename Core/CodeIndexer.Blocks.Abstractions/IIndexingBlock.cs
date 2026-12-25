@@ -10,7 +10,7 @@ namespace CodeIndexer.Blocks.Abstractions;
 /// Facade over the indexing module: produces the syntax index and, when available, the semantic index, persisting
 /// each to the core store when it is registered.
 /// </summary>
-public interface IIndexingBlock : IWorkBlock<RepositoryLocation, IndexedCode>
+public interface IIndexingBlock : IWorkBlock<RepositoryLocation, IndexedCode>, IBlockStep
 {
     /// <summary>Indexes the repository and returns the index together with its key.</summary>
     /// <param name="location">Repository to index, plus an optional revision to pin.</param>
