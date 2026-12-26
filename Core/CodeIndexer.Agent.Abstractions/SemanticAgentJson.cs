@@ -14,27 +14,36 @@ public static class SemanticAgentJson
         var start = text.IndexOf('{');
         while (start >= 0)
         {
-            var depth = 0;
-            var inString = false;
-            var escaped = false;
-            for (var index = start; index < text.Length; index++)
-            {
-                var character = text[index];
-                if (inString)
-                {
-                    if (escaped) escaped = false;
-                    else if (character == '\\') escaped = true;
-                    else if (character == '"') inString = false;
-                    continue;
-                }
-                if (character == '"') inString = true;
-                else if (character == '{') depth++;
-                else if (character == '}' && --depth == 0)
-                    return text[start..(index + 1)];
-            }
+            var value = ReadBalanced(text, start, '{', '}');
+            if (value is not null)
+                return value;
             start = text.IndexOf('{', start + 1);
         }
         return text.Trim();
+    }
+
+    /// <summary>
+    /// Extracts the first complete JSON array whose first element is an object or which is empty, or returns
+    /// <see langword="null"/> when the response contains no such array.
+    /// </summary>
+    public static string? ExtractJsonArray(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var start = text.IndexOf('[');
+        while (start >= 0)
+        {
+            var next = start + 1;
+            while (next < text.Length && char.IsWhiteSpace(text[next]))
+                next++;
+            if (next < text.Length && (text[next] == '{' || text[next] == ']'))
+            {
+                var value = ReadBalanced(text, start, '[', ']');
+                if (value is not null)
+                    return value;
+            }
+            start = text.IndexOf('[', start + 1);
+        }
+        return null;
     }
 
     /// <summary>Deserializes the first JSON object in a model response, wrapping invalid output explicitly.</summary>
@@ -50,5 +59,28 @@ public static class SemanticAgentJson
         {
             throw new InvalidDataException(errorMessage, exception);
         }
+    }
+
+    private static string? ReadBalanced(string text, int start, char open, char close)
+    {
+        var depth = 0;
+        var inString = false;
+        var escaped = false;
+        for (var index = start; index < text.Length; index++)
+        {
+            var character = text[index];
+            if (inString)
+            {
+                if (escaped) escaped = false;
+                else if (character == '\\') escaped = true;
+                else if (character == '"') inString = false;
+                continue;
+            }
+            if (character == '"') inString = true;
+            else if (character == open) depth++;
+            else if (character == close && --depth == 0)
+                return text[start..(index + 1)];
+        }
+        return null;
     }
 }

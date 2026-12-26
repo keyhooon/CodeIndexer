@@ -51,7 +51,9 @@ public sealed class SyntaxGraphBlock(IServiceProvider services, ILogger<SyntaxGr
         stored is not null
         && stored.SemanticCreatedAtUtc is null
         && stored.Repository == index.Repository
-        && stored.CreatedAtUtc == index.CreatedAtUtc;
+        // Compare at millisecond precision because stores round-trip timestamps differently (MongoDB keeps
+        // milliseconds while Neo4j and SQLite keep ticks), so sub-millisecond ticks may not survive a reload.
+        && stored.CreatedAtUtc.ToUnixTimeMilliseconds() == index.CreatedAtUtc.ToUnixTimeMilliseconds();
 
     /// <inheritdoc />
     public Task<ProjectedGraph> ExecuteAsync(SyntaxGraphRequest input,

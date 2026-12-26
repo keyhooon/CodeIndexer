@@ -112,8 +112,11 @@ public sealed class SemanticAgentTests
         File.Delete(Path.Combine(workspace.RepositoryPath, "Broken.cs"));
         var location = new RepositoryLocation(workspace.RepositoryPath);
         var syntax = await workspace.FileSystemIndexer().IndexAsync(location);
-        using var client = new OllamaApiClient(new Uri("http://127.0.0.1:11434"), "qwen3.5:4b");
-        var indexer = CreateIndexer(client, "qwen3.5:4b");
+        var model = Environment.GetEnvironmentVariable("CODEINDEXER_TEST_OLLAMA_MODEL") is { Length: > 0 } configured
+            ? configured
+            : "qwen3.5:4b";
+        using var client = new OllamaApiClient(new Uri("http://127.0.0.1:11434"), model);
+        var indexer = CreateIndexer(client, model);
         var result = await indexer.IndexAsync(location, syntax);
         Assert.Equal(syntax.Repository, result.Repository);
         Assert.Equal(CodeGraphProjector.SourceFingerprint(syntax), result.SourceIndexFingerprint);

@@ -3,14 +3,17 @@
 ## Agentic semantic nodes
 
 `AgentSemanticNodeIndexer` implements `ISemanticNodeIndexer`. It rewrites the semantic nodes — the descriptions
-linked back to syntax nodes — for a syntax index and returns a `SemanticIndex` that contains only those entities
-(no relationships, groups or memberships; those are completed by `CodeGraph.Semantic`). The agent opens the same
-repository revision as the syntax index, takes a source snapshot, and analyzes each file that has syntax entities.
+linked back to syntax nodes — for a syntax index. On a re-run it carries previously inferred relationships, groups
+and memberships forward onto the fresh nodes (remapping prior entity ids to the entities that describe the same
+source code) so the following edge pass can refine them instead of rebuilding them from scratch. The agent opens
+the same repository revision as the syntax index, takes a source snapshot, and analyzes each file that has syntax
+entities.
 
 For each file the agent has the shared read-only tools from `CodeIndexer.Agent.Abstractions`: `read_source`,
 `list_entities`, `graph_neighbors`, `list_prior_semantics` and `search_semantics`. `graph_neighbors` reads one
 combined graph of syntax and prior semantic nodes, so on a re-run the agent sees the semantic nodes, relationships
-and groups from the previous pass. The agent returns JSON with an `entities` array; `sourceEntityId` must be an
+and groups from the previous pass; `list_prior_semantics` also includes the prior entities. The agent returns JSON
+with an `entities` array; `sourceEntityId` must be an
 exact syntax entity id from the same file, and invalid output is rejected. The indexer records both the syntax and
 source-content fingerprints and rejects a source file that changes during analysis.
 

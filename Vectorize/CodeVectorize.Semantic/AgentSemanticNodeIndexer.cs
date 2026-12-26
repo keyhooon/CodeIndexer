@@ -91,7 +91,7 @@ public sealed class AgentSemanticNodeIndexer(IRepositoryProvider repositories, I
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSecondsPerFile));
             var tools = new SemanticAgentTools(file, source, graph, syntaxIndex, sourceContentFingerprint,
-                semanticFiles.SelectMany(previous => previous.Entities).ToArray(), contextSearch,
+                PriorEntities(prior, semanticFiles), contextSearch,
                 settings.MaxToolCallsPerFile, timeout.Token);
             var agent = chatClient.AsAIAgent(Instructions, name: "semantic_node_indexer", tools:
             [
@@ -102,17 +102,57 @@ public sealed class AgentSemanticNodeIndexer(IRepositoryProvider repositories, I
                 AIFunctionFactory.Create(tools.SearchSemanticsAsync, "search_semantics")
             ]);
             logger.LogInformation("Describing semantic nodes in {FilePath}", file.RelativePath);
-            var response = await agent.RunAsync(
-                $"Describe the current file {file.RelativePath}. Inspect source before producing JSON.",
-                cancellationToken: timeout.Token).ConfigureAwait(false);
-            if (tools.BudgetExceeded)
-                throw new InvalidDataException(
-                    $"The semantic agent exceeded the tool call limit in '{file.RelativePath}'.");
-            if (!tools.SourceInspected)
-                throw new InvalidDataException(
-                    $"The semantic agent did not inspect source in '{file.RelativePath}'.");
-            var output = Parse(response.Text, file.RelativePath);
-            AddFile(output, file, settings.Model, semanticFiles);
+            var sourceIds = JsonSerializer.Serialize(file.Entities.Select(entity => new
+            {
+                entity.Id, entity.Kind, entity.Name, entity.Signature
+            }));
+            var prompt =
+                $"Describe the current file {file.RelativePath}. Inspect source before producing JSON. " +
+                $"Use only these exact source entity ids for sourceEntityId: {sourceIds}. " +
+                "Return only a JSON object with an entities array.";
+            // Small models occasionally skip read_source or emit ungrounded references. Retry the whole file a
+            // bounded number of times with a corrective nudge so one bad response does not fail the entire block.
+            const int maxAttempts = 3;
+            SemanticFile? semanticFile = null;
+            InvalidDataException? lastError = null;
+            for (var attempt = 1; attempt <= maxAttempts && semanticFile is null; attempt++)
+            {
+                var attemptPrompt = attempt == 1
+                    ? prompt
+                    : prompt + (lastError is null ? "" : $" Your previous response was rejected: {lastError.Message}.") +
+                      " You must call the read_source tool on this file before answering, and every " +
+                      "sourceEntityId must exactly match one of the listed source entity ids. " +
+                      "Return only a JSON object with an entities array.";
+                var response = await agent.RunAsync(attemptPrompt,
+                    cancellationToken: timeout.Token).ConfigureAwait(false);
+                if (tools.BudgetExceeded)
+                    throw new InvalidDataException(
+                        $"The semantic agent exceeded the tool call limit in '{file.RelativePath}'.");
+                if (!tools.SourceInspected)
+                {
+                    lastError = new InvalidDataException(
+                        $"The semantic agent did not inspect source in '{file.RelativePath}'.");
+                    logger.LogWarning(
+                        "Semantic agent did not inspect source in {FilePath} (attempt {Attempt}).",
+                        file.RelativePath, attempt);
+                    continue;
+                }
+                try
+                {
+                    semanticFile = BuildFile(Parse(response.Text, file.RelativePath), file, settings.Model);
+                }
+                catch (InvalidDataException exception)
+                {
+                    lastError = exception;
+                    logger.LogWarning(exception,
+                        "Semantic agent returned invalid output for {FilePath} (attempt {Attempt}).",
+                        file.RelativePath, attempt);
+                }
+            }
+            if (semanticFile is null)
+                throw lastError ?? new InvalidDataException(
+                    $"The semantic agent produced no output for '{file.RelativePath}'.");
+            semanticFiles.Add(semanticFile);
         }
         foreach (var file in filesToAnalyze)
         {
@@ -122,8 +162,20 @@ public sealed class AgentSemanticNodeIndexer(IRepositoryProvider repositories, I
                 throw new InvalidOperationException(
                     $"Source file '{file.RelativePath}' changed during semantic indexing.");
         }
-        return new SemanticIndex(syntaxIndex.Repository, indexId, semanticFiles, [], DateTimeOffset.UtcNow,
+        var produced = new SemanticIndex(syntaxIndex.Repository, indexId, semanticFiles, [], DateTimeOffset.UtcNow,
             CodeGraphProjector.SourceFingerprint(syntaxIndex), null, null, sourceContentFingerprint);
+        // Keep previously inferred relationships and groups so the next edge pass can refine them instead of
+        // rebuilding them from scratch.
+        return SemanticCarryForward.Merge(produced, prior);
+    }
+
+    private static SemanticEntity[] PriorEntities(SemanticIndex? prior, List<SemanticFile> semanticFiles)
+    {
+        var current = semanticFiles.SelectMany(previous => previous.Entities).ToArray();
+        if (prior is null)
+            return current;
+        var currentIds = current.Select(entity => entity.Id).ToHashSet(StringComparer.Ordinal);
+        return prior.EnumerateEntities().Where(entity => !currentIds.Contains(entity.Id)).Concat(current).ToArray();
     }
 
     private static string ContentFingerprint(IReadOnlyDictionary<string, string> sources)
@@ -140,12 +192,30 @@ public sealed class AgentSemanticNodeIndexer(IRepositoryProvider repositories, I
     {
         var output = SemanticAgentJson.Deserialize<NodeOutput>(text,
             $"The semantic agent returned invalid JSON for '{path}'.");
+        if (output.Entities is null && SemanticAgentJson.ExtractJsonArray(text) is { } array)
+        {
+            try
+            {
+                var entities = JsonSerializer.Deserialize<NodeEntity[]>(array,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                if (entities is not null)
+                    output = new NodeOutput(entities);
+            }
+            catch (JsonException)
+            {
+                // Fall through to the explicit error below.
+            }
+        }
         if (output.Entities is null)
-            throw new InvalidDataException($"The semantic agent must return an entities array for '{path}'.");
+            throw new InvalidDataException(
+                $"The semantic agent must return an entities array for '{path}'. Response: {Snippet(text)}");
         return output;
     }
 
-    private static void AddFile(NodeOutput output, CodeFile file, string model, List<SemanticFile> files)
+    private static string Snippet(string text) =>
+        text.Length <= 400 ? text : text[..400] + "...";
+
+    private static SemanticFile BuildFile(NodeOutput output, CodeFile file, string model)
     {
         var source = file.Entities.ToDictionary(entity => entity.Id, StringComparer.Ordinal);
         var entities = new List<SemanticEntity>();
@@ -157,10 +227,20 @@ public sealed class AgentSemanticNodeIndexer(IRepositoryProvider repositories, I
             if (item is null || string.IsNullOrWhiteSpace(item.Id) || string.IsNullOrWhiteSpace(item.Name) ||
                 item.SourceEntityId is null || !source.TryGetValue(item.SourceEntityId, out var origin))
                 throw new InvalidDataException(
-                    $"Agent entity in '{file.RelativePath}' has an invalid source reference or identifier.");
-            var id = $"{file.RelativePath.Length}:{file.RelativePath}:{item.Id}";
-            if (!ids.Add(item.Id))
-                throw new InvalidDataException($"Duplicate semantic entity ID in '{file.RelativePath}'.");
+                    $"Agent entity in '{file.RelativePath}' has an invalid source reference or identifier " +
+                    $"(id '{item?.Id}', name '{item?.Name}', sourceEntityId '{item?.SourceEntityId}').");
+            // The local id only namespaces the entity within this file. Models occasionally reuse a local id, so
+            // disambiguate the duplicate instead of failing the whole run; the source reference stays authoritative.
+            var localId = item.Id;
+            if (!ids.Add(localId))
+            {
+                var suffix = 2;
+                string candidate;
+                do candidate = $"{localId}#{suffix++}";
+                while (!ids.Add(candidate));
+                localId = candidate;
+            }
+            var id = $"{file.RelativePath.Length}:{file.RelativePath}:{localId}";
             var evidence = context with { Evidence = [new SemanticEvidence("Source declaration", origin.Id, origin.Span)] };
             var properties = new List<SemanticProperty>();
             if (!string.IsNullOrWhiteSpace(item.Responsibility))
@@ -169,7 +249,7 @@ public sealed class AgentSemanticNodeIndexer(IRepositoryProvider repositories, I
                 properties.Add(new SemanticProperty("usage", JsonValue.Create(item.Usage), evidence));
             entities.Add(new SemanticEntity(id, SemanticEntityKind.CodeElement, item.Name, origin.Id, properties, evidence));
         }
-        files.Add(new SemanticFile(file.RelativePath, entities, [], []));
+        return new SemanticFile(file.RelativePath, entities, [], []);
     }
 
     private sealed record NodeOutput(NodeEntity[]? Entities);
